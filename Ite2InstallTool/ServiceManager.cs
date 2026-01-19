@@ -1,0 +1,258 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Management;
+using System.ServiceProcess;
+using Ite2InstallTool;
+
+namespace Ite2InstallTool
+{
+    public class ServiceManager
+    {
+        public List<ServiceInfo> LoadIte2Services()
+        {
+            var list = new List<ServiceInfo>();
+            try
+            {
+                ServiceController[] services = ServiceController.GetServices();
+                foreach (var svc in services)
+                {
+                    if (svc.ServiceName.StartsWith("ite2", StringComparison.OrdinalIgnoreCase)
+                        ||
+                        svc.DisplayName.StartsWith("ite2", StringComparison.OrdinalIgnoreCase)
+                        ||
+                        svc.ServiceName.StartsWith("mailSender", StringComparison.OrdinalIgnoreCase)
+                        )
+                    {
+                        string path = GetServiceExecutablePath(svc.ServiceName);
+                        ServiceStartType startType = ParseServiceStartType(GetServiceStartType(svc.ServiceName));
+                        string version = string.Empty;
+                        DateTime? lastWrite = null;
+                        if (!string.IsNullOrEmpty(path) && File.Exists(path))
+                        {
+                            try
+                            {
+                                var verInfo = FileVersionInfo.GetVersionInfo(path);
+                                version = verInfo.FileVersion;
+                                lastWrite = File.GetLastWriteTime(path);
+                            }
+                            catch { }
+                        }
+                        list.Add(new ServiceInfo
+                        {
+                            ServiceName = svc.ServiceName,
+                            Status = svc.Status.ToString(),
+                            InstallPath = path,
+                            StartType = startType,
+                            Version = version,
+                            LastWriteTime = lastWrite
+                        });
+                    }
+                }
+            }
+            catch { }
+            return list;
+        }
+
+        public bool StartService(string serviceName)
+        {
+            try
+            {
+                using (var controller = new ServiceController(serviceName))
+                {
+                    if (controller.Status != ServiceControllerStatus.Running)
+                        controller.Start();
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"StartService failed: {serviceName} - {ex.Message}");
+                return false;
+            }
+        }
+
+        public bool StopService(string serviceName)
+        {
+            try
+            {
+                using (var controller = new ServiceController(serviceName))
+                {
+                    if (controller.Status != ServiceControllerStatus.Stopped)
+                        controller.Stop();
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"StopService failed: {serviceName} - {ex.Message}");
+                return false;
+            }
+        }
+
+        public bool RestartService(string serviceName, int maxRetry = 10, int retryIntervalMs = 1000)
+        {
+            try
+            {
+                using (var controller = new ServiceController(serviceName))
+                {
+                    if (controller.Status != ServiceControllerStatus.Stopped)
+                    {
+                        try
+                        {
+                            controller.Stop();
+                            controller.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(30));
+                        }
+                        catch (Exception exStop)
+                        {
+                            Debug.WriteLine($"Stop phase failed before restart: {serviceName} - {exStop.Message}");
+                        }
+                    }
+                    int retry = 0;
+                    while (retry < maxRetry)
+                    {
+                        try
+                        {
+                            controller.Start();
+                            controller.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(30));
+                            return true;
+                        }
+                        catch (Exception exStart)
+                        {
+                            Debug.WriteLine($"Retry {retry} start failed: {serviceName} - {exStart.Message}");
+                            System.Threading.Thread.Sleep(retryIntervalMs);
+                            controller.Refresh();
+                            if (controller.Status == ServiceControllerStatus.Running)
+                                return true;
+                            retry++;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"RestartService outer failed: {serviceName} - {ex.Message}");
+            }
+            return false;
+        }
+
+        public void SetServiceStartType(string serviceName, ServiceStartType startType)
+        {
+            string wmiType = "Manual";
+            switch (startType)
+            {
+                case ServiceStartType.Auto:
+                    wmiType = "Automatic";
+                    break;
+                case ServiceStartType.Manual:
+                    wmiType = "Manual";
+                    break;
+                case ServiceStartType.Disabled:
+                    wmiType = "Disabled";
+                    break;
+            }
+            using (var service = new ManagementObject($"Win32_Service.Name='{serviceName}'"))
+            {
+                var inParams = service.GetMethodParameters("ChangeStartMode");
+                inParams["StartMode"] = wmiType;
+                service.InvokeMethod("ChangeStartMode", inParams, null);
+            }
+        }
+
+        public void BackupServiceFolders(List<ServiceInfo> services, string backupRoot)
+        {
+            foreach (var svc in services)
+            {
+                try
+                {
+                    if (string.IsNullOrWhiteSpace(svc.InstallPath) || !Directory.Exists(Path.GetDirectoryName(svc.InstallPath)))
+                        continue;
+                    string srcFolder = Path.GetDirectoryName(svc.InstallPath);
+                    string dateTag = DateTime.Now.ToString("yyyyMMdd");
+                    string baseName = Path.GetFileName(srcFolder) + "_bak" + dateTag;
+                    string destFolder = Path.Combine(backupRoot, baseName);
+                    int idx = 1;
+                    while (Directory.Exists(destFolder))
+                    {
+                        destFolder = Path.Combine(backupRoot, baseName + "_" + idx);
+                        idx++;
+                    }
+                    CopyDirectory(srcFolder, destFolder);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"BackupServiceFolders failed for {svc.ServiceName}: {ex.Message}");
+                }
+            }
+        }
+
+        private void CopyDirectory(string sourceDir, string destDir)
+        {
+            Directory.CreateDirectory(destDir);
+            foreach (var file in Directory.GetFiles(sourceDir))
+            {
+                string dest = Path.Combine(destDir, Path.GetFileName(file));
+                File.Copy(file, dest, true);
+            }
+            foreach (var dir in Directory.GetDirectories(sourceDir))
+            {
+                string dest = Path.Combine(destDir, Path.GetFileName(dir));
+                CopyDirectory(dir, dest);
+            }
+        }
+
+        private string GetServiceExecutablePath(string serviceName)
+        {
+            try
+            {
+                using (var searcher = new ManagementObjectSearcher($"SELECT * FROM Win32_Service WHERE Name='{serviceName}'"))
+                {
+                    foreach (ManagementObject obj in searcher.Get())
+                    {
+                        var path = obj["PathName"]?.ToString();
+                        if (!string.IsNullOrEmpty(path))
+                        {
+                            int exeIndex = path.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+                            if (exeIndex > 0)
+                            {
+                                return path.Substring(0, exeIndex + 4).Trim('"');
+                            }
+                            return path.Trim('"');
+                        }
+                    }
+                }
+            }
+            catch { }
+            return string.Empty;
+        }
+
+        private string GetServiceStartType(string serviceName)
+        {
+            try
+            {
+                using (var searcher = new ManagementObjectSearcher($"SELECT StartMode FROM Win32_Service WHERE Name='{serviceName}'"))
+                {
+                    foreach (ManagementObject obj in searcher.Get())
+                    {
+                        return obj["StartMode"]?.ToString();
+                    }
+                }
+            }
+            catch { }
+            return string.Empty;
+        }
+
+        private ServiceStartType ParseServiceStartType(string startType)
+        {
+            if (string.Equals(startType, "Auto", StringComparison.OrdinalIgnoreCase) || string.Equals(startType, "Automatic", StringComparison.OrdinalIgnoreCase))
+                return ServiceStartType.Auto;
+            if (string.Equals(startType, "Manual", StringComparison.OrdinalIgnoreCase))
+                return ServiceStartType.Manual;
+            if (string.Equals(startType, "Disabled", StringComparison.OrdinalIgnoreCase))
+                return ServiceStartType.Disabled;
+            return ServiceStartType.Manual;
+        }
+    }
+}
