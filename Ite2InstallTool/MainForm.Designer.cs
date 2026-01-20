@@ -1,5 +1,6 @@
 using System;
 using System.Windows.Forms;
+using ITE2ToolLib.Models;
 
 namespace Ite2InstallTool
 {
@@ -44,6 +45,10 @@ namespace Ite2InstallTool
         private System.Windows.Forms.Panel loadingPanel;
         private System.Windows.Forms.Label loadingLabel;
         private System.Windows.Forms.ProgressBar progressBarLoading;
+        private System.Windows.Forms.Label lblFolderList;
+        private System.Windows.Forms.TextBox txtFolderPath;
+        private System.Windows.Forms.Button btnAddPath;
+        private System.Windows.Forms.Button btnRemovePath;
 
         protected override void Dispose(bool disposing)
         {
@@ -95,6 +100,10 @@ namespace Ite2InstallTool
             this.loadingPanel = new System.Windows.Forms.Panel();
             this.loadingLabel = new System.Windows.Forms.Label();
             this.progressBarLoading = new System.Windows.Forms.ProgressBar();
+            this.lblFolderList = new System.Windows.Forms.Label();
+            this.txtFolderPath = new System.Windows.Forms.TextBox();
+            this.btnAddPath = new System.Windows.Forms.Button();
+            this.btnRemovePath = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
             this.tabControl1.SuspendLayout();
             this.tabPageService.SuspendLayout();
@@ -108,58 +117,99 @@ namespace Ite2InstallTool
             this.tabPageDll.SuspendLayout();
             this.loadingPanel.SuspendLayout();
             this.SuspendLayout();
-            // 
-            // btnBrowse
-            // 
-            this.btnBrowse.Location = new System.Drawing.Point(1300, 20);
-            this.btnBrowse.Margin = new System.Windows.Forms.Padding(4);
-            this.btnBrowse.Name = "btnBrowse";
-            this.btnBrowse.Size = new System.Drawing.Size(180, 40);
-            this.btnBrowse.TabIndex = 0;
-            this.btnBrowse.Text = "øÔæ‹∏ÙÆ|";
-            this.btnBrowse.UseVisualStyleBackColor = true;
-            this.btnBrowse.Click += new System.EventHandler(this.btnBrowse_Click);
-            // 
+            //
+            // lblFolderList
+            //
+            this.lblFolderList.AutoSize = true;
+            this.lblFolderList.Location = new System.Drawing.Point(20, 10);
+            this.lblFolderList.Name = "lblFolderList";
+            this.lblFolderList.Size = new System.Drawing.Size(200, 20);
+            this.lblFolderList.TabIndex = 200;
+            this.lblFolderList.Text = "Â∑≤ÈÅ∏ÊìáÁöÑË≥áÊñôÂ§æÊ∏ÖÂñÆÔºö";
+            //
             // listFolders
-            // 
+            //
             this.listFolders.FormattingEnabled = true;
             this.listFolders.ItemHeight = 20;
-            this.listFolders.Location = new System.Drawing.Point(20, 20);
+            this.listFolders.Location = new System.Drawing.Point(20, 35);
             this.listFolders.Margin = new System.Windows.Forms.Padding(4);
             this.listFolders.Name = "listFolders";
-            this.listFolders.Size = new System.Drawing.Size(1200, 24);
+            this.listFolders.Size = new System.Drawing.Size(1100, 84);
             this.listFolders.TabIndex = 5;
-            // 
+            this.listFolders.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.listFolders.ScrollAlwaysVisible = true;
+            //
+            // btnBrowse
+            //
+            this.btnBrowse.Location = new System.Drawing.Point(1130, 35);
+            this.btnBrowse.Margin = new System.Windows.Forms.Padding(4);
+            this.btnBrowse.Name = "btnBrowse";
+            this.btnBrowse.Size = new System.Drawing.Size(120, 40);
+            this.btnBrowse.TabIndex = 0;
+            this.btnBrowse.Text = "ÁÄèË¶Ω...";
+            this.btnBrowse.UseVisualStyleBackColor = true;
+            this.btnBrowse.Click += new System.EventHandler(this.btnBrowse_Click);
+            //
+            // btnRemovePath
+            //
+            this.btnRemovePath.Location = new System.Drawing.Point(1130, 80);
+            this.btnRemovePath.Margin = new System.Windows.Forms.Padding(4);
+            this.btnRemovePath.Name = "btnRemovePath";
+            this.btnRemovePath.Size = new System.Drawing.Size(120, 40);
+            this.btnRemovePath.TabIndex = 201;
+            this.btnRemovePath.Text = "ÁßªÈô§ÈÅ∏Âèñ";
+            this.btnRemovePath.UseVisualStyleBackColor = true;
+            this.btnRemovePath.Click += new System.EventHandler(this.btnRemovePath_Click);
+            //
+            // txtFolderPath
+            //
+            this.txtFolderPath.Location = new System.Drawing.Point(20, 130);
+            this.txtFolderPath.Margin = new System.Windows.Forms.Padding(4);
+            this.txtFolderPath.Name = "txtFolderPath";
+            this.txtFolderPath.Size = new System.Drawing.Size(1000, 27);
+            this.txtFolderPath.TabIndex = 202;
+            //
+            // btnAddPath
+            //
+            this.btnAddPath.Location = new System.Drawing.Point(1030, 127);
+            this.btnAddPath.Margin = new System.Windows.Forms.Padding(4);
+            this.btnAddPath.Name = "btnAddPath";
+            this.btnAddPath.Size = new System.Drawing.Size(100, 32);
+            this.btnAddPath.TabIndex = 203;
+            this.btnAddPath.Text = "Âä†ÂÖ•Ê∏ÖÂñÆ";
+            this.btnAddPath.UseVisualStyleBackColor = true;
+            this.btnAddPath.Click += new System.EventHandler(this.btnAddPath_Click);
+            //
             // dataGridView1
-            // 
+            //
             this.dataGridView1.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            this.dataGridView1.Location = new System.Drawing.Point(20, 70);
+            this.dataGridView1.Location = new System.Drawing.Point(20, 170);
             this.dataGridView1.Margin = new System.Windows.Forms.Padding(4);
             this.dataGridView1.Name = "dataGridView1";
             this.dataGridView1.RowHeadersWidth = 62;
             this.dataGridView1.RowTemplate.Height = 24;
-            this.dataGridView1.Size = new System.Drawing.Size(1500, 700);
+            this.dataGridView1.Size = new System.Drawing.Size(1500, 580);
             this.dataGridView1.TabIndex = 2;
             // 
             // btnExport
             // 
-            this.btnExport.Location = new System.Drawing.Point(1300, 800);
+            this.btnExport.Location = new System.Drawing.Point(1300, 760);
             this.btnExport.Margin = new System.Windows.Forms.Padding(4);
             this.btnExport.Name = "btnExport";
             this.btnExport.Size = new System.Drawing.Size(200, 40);
             this.btnExport.TabIndex = 3;
-            this.btnExport.Text = "∂◊•X";
+            this.btnExport.Text = "ÂåØÂá∫";
             this.btnExport.UseVisualStyleBackColor = true;
             this.btnExport.Click += new System.EventHandler(this.btnExport_Click);
             // 
             // btnZipConfigs
             // 
-            this.btnZipConfigs.Location = new System.Drawing.Point(20, 800);
+            this.btnZipConfigs.Location = new System.Drawing.Point(20, 760);
             this.btnZipConfigs.Margin = new System.Windows.Forms.Padding(4);
             this.btnZipConfigs.Name = "btnZipConfigs";
             this.btnZipConfigs.Size = new System.Drawing.Size(200, 40);
             this.btnZipConfigs.TabIndex = 4;
-            this.btnZipConfigs.Text = "¿£¡Y≥]©w¿…";
+            this.btnZipConfigs.Text = "Â£ìÁ∏ÆË®≠ÂÆöÊ™î";
             this.btnZipConfigs.UseVisualStyleBackColor = true;
             this.btnZipConfigs.Click += new System.EventHandler(this.btnZipConfigs_Click);
             // 
@@ -170,11 +220,11 @@ namespace Ite2InstallTool
             this.tabControl1.Controls.Add(this.tabPageAppPool);
             this.tabControl1.Controls.Add(this.tabPageFirewall);
             this.tabControl1.Controls.Add(this.tabPageDll);
-            this.tabControl1.Location = new System.Drawing.Point(10, 10);
+            this.tabControl1.Location = new System.Drawing.Point(10, 25);
             this.tabControl1.Margin = new System.Windows.Forms.Padding(4);
             this.tabControl1.Name = "tabControl1";
             this.tabControl1.SelectedIndex = 0;
-            this.tabControl1.Size = new System.Drawing.Size(1580, 880);
+            this.tabControl1.Size = new System.Drawing.Size(1580, 840);
             this.tabControl1.TabIndex = 100;
             // 
             // tabPageService
@@ -194,7 +244,7 @@ namespace Ite2InstallTool
             this.tabPageService.Padding = new System.Windows.Forms.Padding(4);
             this.tabPageService.Size = new System.Drawing.Size(1572, 846);
             this.tabPageService.TabIndex = 1;
-            this.tabPageService.Text = "™A∞»™¨∫A";
+            this.tabPageService.Text = "ÊúçÂãôÁãÄÊÖã";
             this.tabPageService.UseVisualStyleBackColor = true;
             // 
             // dataGridViewService
@@ -216,7 +266,7 @@ namespace Ite2InstallTool
             this.btnRefreshService.Name = "btnRefreshService";
             this.btnRefreshService.Size = new System.Drawing.Size(180, 40);
             this.btnRefreshService.TabIndex = 1;
-            this.btnRefreshService.Text = "≠´∑sæ„≤z";
+            this.btnRefreshService.Text = "ÈáçÊñ∞Êï¥ÁêÜ";
             this.btnRefreshService.UseVisualStyleBackColor = true;
             this.btnRefreshService.Click += new System.EventHandler(this.btnRefreshService_Click);
             // 
@@ -227,7 +277,7 @@ namespace Ite2InstallTool
             this.btnBackupServiceFolders.Name = "btnBackupServiceFolders";
             this.btnBackupServiceFolders.Size = new System.Drawing.Size(250, 40);
             this.btnBackupServiceFolders.TabIndex = 2;
-            this.btnBackupServiceFolders.Text = "≥∆•˜™A∞»∏ÍÆ∆ß®";
+            this.btnBackupServiceFolders.Text = "ÂÇô‰ªΩÊúçÂãôË≥áÊñôÂ§æ";
             this.btnBackupServiceFolders.UseVisualStyleBackColor = true;
             this.btnBackupServiceFolders.Click += new System.EventHandler(this.btnBackupServiceFolders_Click);
             // 
@@ -238,7 +288,7 @@ namespace Ite2InstallTool
             this.btnStartService.Name = "btnStartService";
             this.btnStartService.Size = new System.Drawing.Size(150, 40);
             this.btnStartService.TabIndex = 3;
-            this.btnStartService.Text = "±“∞ ™A∞»";
+            this.btnStartService.Text = "ÂïüÂãïÊúçÂãô";
             this.btnStartService.UseVisualStyleBackColor = true;
             this.btnStartService.Click += new System.EventHandler(this.btnStartService_Click);
             // 
@@ -249,21 +299,21 @@ namespace Ite2InstallTool
             this.btnStopService.Name = "btnStopService";
             this.btnStopService.Size = new System.Drawing.Size(150, 40);
             this.btnStopService.TabIndex = 4;
-            this.btnStopService.Text = "∞±§Ó™A∞»";
+            this.btnStopService.Text = "ÂÅúÊ≠¢ÊúçÂãô";
             this.btnStopService.UseVisualStyleBackColor = true;
             this.btnStopService.Click += new System.EventHandler(this.btnStopService_Click);
             // 
             // comboBoxStartType
             // 
-            this.comboBoxStartType.DataSource = new Ite2InstallTool.ServiceStartType[] {
-        Ite2InstallTool.ServiceStartType.Auto,
-        Ite2InstallTool.ServiceStartType.Manual,
-        Ite2InstallTool.ServiceStartType.Disabled};
+            this.comboBoxStartType.DataSource = new ServiceStartType[] {
+        ServiceStartType.Auto,
+        ServiceStartType.Manual,
+        ServiceStartType.Disabled};
             this.comboBoxStartType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             //this.comboBoxStartType.Items.AddRange(new object[] {
-            //Ite2InstallTool.ServiceStartType.Auto,
-            //Ite2InstallTool.ServiceStartType.Manual,
-            //Ite2InstallTool.ServiceStartType.Disabled});
+            //ServiceStartType.Auto,
+            //ServiceStartType.Manual,
+            //ServiceStartType.Disabled});
             this.comboBoxStartType.Location = new System.Drawing.Point(830, 25);
             this.comboBoxStartType.Name = "comboBoxStartType";
             this.comboBoxStartType.Size = new System.Drawing.Size(150, 28);
@@ -275,7 +325,7 @@ namespace Ite2InstallTool
             this.btnChangeStartType.Name = "btnChangeStartType";
             this.btnChangeStartType.Size = new System.Drawing.Size(150, 36);
             this.btnChangeStartType.TabIndex = 6;
-            this.btnChangeStartType.Text = "≈‹ßÛ±“∞ √˛´¨";
+            this.btnChangeStartType.Text = "ËÆäÊõ¥ÂïüÂãïÈ°ûÂûã";
             this.btnChangeStartType.UseVisualStyleBackColor = true;
             this.btnChangeStartType.Click += new System.EventHandler(this.btnChangeStartType_Click);
             // 
@@ -285,7 +335,7 @@ namespace Ite2InstallTool
             this.btnExportServiceList.Name = "btnExportServiceList";
             this.btnExportServiceList.Size = new System.Drawing.Size(200, 40);
             this.btnExportServiceList.TabIndex = 7;
-            this.btnExportServiceList.Text = "∂◊•X™A∞»≤M≥Ê";
+            this.btnExportServiceList.Text = "ÂåØÂá∫ÊúçÂãôÊ∏ÖÂñÆ";
             this.btnExportServiceList.UseVisualStyleBackColor = true;
             this.btnExportServiceList.Click += new System.EventHandler(this.btnExportServiceList_Click);
             // 
@@ -304,7 +354,7 @@ namespace Ite2InstallTool
             this.tabPageIIS.Padding = new System.Windows.Forms.Padding(4);
             this.tabPageIIS.Size = new System.Drawing.Size(1572, 846);
             this.tabPageIIS.TabIndex = 2;
-            this.tabPageIIS.Text = "IIS∫ﬁ≤z";
+            this.tabPageIIS.Text = "IISÁÆ°ÁêÜ";
             this.tabPageIIS.UseVisualStyleBackColor = true;
             // 
             // dataGridViewIIS
@@ -327,7 +377,7 @@ namespace Ite2InstallTool
             this.btnIISRefresh.Name = "btnIISRefresh";
             this.btnIISRefresh.Size = new System.Drawing.Size(150, 40);
             this.btnIISRefresh.TabIndex = 1;
-            this.btnIISRefresh.Text = "≠´∑sæ„≤z";
+            this.btnIISRefresh.Text = "ÈáçÊñ∞Êï¥ÁêÜ";
             this.btnIISRefresh.UseVisualStyleBackColor = true;
             this.btnIISRefresh.Click += new System.EventHandler(this.btnIISRefresh_Click);
             // 
@@ -338,7 +388,7 @@ namespace Ite2InstallTool
             this.btnIISStart.Name = "btnIISStart";
             this.btnIISStart.Size = new System.Drawing.Size(150, 40);
             this.btnIISStart.TabIndex = 2;
-            this.btnIISStart.Text = "±“∞ ";
+            this.btnIISStart.Text = "ÂïüÂãï";
             this.btnIISStart.UseVisualStyleBackColor = true;
             this.btnIISStart.Click += new System.EventHandler(this.btnIISStart_Click);
             // 
@@ -349,7 +399,7 @@ namespace Ite2InstallTool
             this.btnIISStop.Name = "btnIISStop";
             this.btnIISStop.Size = new System.Drawing.Size(150, 40);
             this.btnIISStop.TabIndex = 3;
-            this.btnIISStop.Text = "∞±§Ó";
+            this.btnIISStop.Text = "ÂÅúÊ≠¢";
             this.btnIISStop.UseVisualStyleBackColor = true;
             this.btnIISStop.Click += new System.EventHandler(this.btnIISStop_Click);
             // 
@@ -360,7 +410,7 @@ namespace Ite2InstallTool
             this.btnIISBackup.Name = "btnIISBackup";
             this.btnIISBackup.Size = new System.Drawing.Size(150, 40);
             this.btnIISBackup.TabIndex = 4;
-            this.btnIISBackup.Text = "≥∆•˜";
+            this.btnIISBackup.Text = "ÂÇô‰ªΩ";
             this.btnIISBackup.UseVisualStyleBackColor = true;
             this.btnIISBackup.Click += new System.EventHandler(this.btnIISBackup_Click);
             // 
@@ -370,7 +420,7 @@ namespace Ite2InstallTool
             this.btnExportIISList.Name = "btnExportIISList";
             this.btnExportIISList.Size = new System.Drawing.Size(200, 40);
             this.btnExportIISList.TabIndex = 5;
-            this.btnExportIISList.Text = "∂◊•XIIS≤M≥Ê";
+            this.btnExportIISList.Text = "ÂåØÂá∫IISÊ∏ÖÂñÆ";
             this.btnExportIISList.UseVisualStyleBackColor = true;
             this.btnExportIISList.Click += new System.EventHandler(this.btnExportIISList_Click);
             // 
@@ -380,7 +430,7 @@ namespace Ite2InstallTool
             this.btnShowCodeFiles.Name = "btnShowCodeFiles";
             this.btnShowCodeFiles.Size = new System.Drawing.Size(180, 40);
             this.btnShowCodeFiles.TabIndex = 6;
-            this.btnShowCodeFiles.Text = "¶C•XDLL™©•ª";
+            this.btnShowCodeFiles.Text = "ÂàóÂá∫DLLÁâàÊú¨";
             this.btnShowCodeFiles.UseVisualStyleBackColor = true;
             this.btnShowCodeFiles.Click += new System.EventHandler(this.btnShowCodeFiles_Click);
             // 
@@ -395,7 +445,7 @@ namespace Ite2InstallTool
             this.tabPageAppPool.Padding = new System.Windows.Forms.Padding(4);
             this.tabPageAppPool.Size = new System.Drawing.Size(1572, 846);
             this.tabPageAppPool.TabIndex = 4;
-            this.tabPageAppPool.Text = "IIS∂∞∞œ";
+            this.tabPageAppPool.Text = "IISÈõÜÂçÄ";
             this.tabPageAppPool.UseVisualStyleBackColor = true;
             // 
             // dataGridViewAppPool
@@ -415,7 +465,7 @@ namespace Ite2InstallTool
             this.btnAppPoolRefresh.Name = "btnAppPoolRefresh";
             this.btnAppPoolRefresh.Size = new System.Drawing.Size(150, 40);
             this.btnAppPoolRefresh.TabIndex = 1;
-            this.btnAppPoolRefresh.Text = "≠´∑sæ„≤z";
+            this.btnAppPoolRefresh.Text = "ÈáçÊñ∞Êï¥ÁêÜ";
             this.btnAppPoolRefresh.UseVisualStyleBackColor = true;
             this.btnAppPoolRefresh.Click += new System.EventHandler(this.btnAppPoolRefresh_Click);
             // 
@@ -425,7 +475,7 @@ namespace Ite2InstallTool
             this.btnAppPoolStart.Name = "btnAppPoolStart";
             this.btnAppPoolStart.Size = new System.Drawing.Size(150, 40);
             this.btnAppPoolStart.TabIndex = 2;
-            this.btnAppPoolStart.Text = "±“∞ ";
+            this.btnAppPoolStart.Text = "ÂïüÂãï";
             this.btnAppPoolStart.UseVisualStyleBackColor = true;
             this.btnAppPoolStart.Click += new System.EventHandler(this.btnAppPoolStart_Click);
             // 
@@ -435,7 +485,7 @@ namespace Ite2InstallTool
             this.btnAppPoolStop.Name = "btnAppPoolStop";
             this.btnAppPoolStop.Size = new System.Drawing.Size(150, 40);
             this.btnAppPoolStop.TabIndex = 3;
-            this.btnAppPoolStop.Text = "∞±§Ó";
+            this.btnAppPoolStop.Text = "ÂÅúÊ≠¢";
             this.btnAppPoolStop.UseVisualStyleBackColor = true;
             this.btnAppPoolStop.Click += new System.EventHandler(this.btnAppPoolStop_Click);
             // 
@@ -452,7 +502,7 @@ namespace Ite2InstallTool
             this.tabPageFirewall.Padding = new System.Windows.Forms.Padding(4);
             this.tabPageFirewall.Size = new System.Drawing.Size(1572, 846);
             this.tabPageFirewall.TabIndex = 3;
-            this.tabPageFirewall.Text = "®æ§ı¿";
+            this.tabPageFirewall.Text = "Èò≤ÁÅ´ÁâÜ";
             this.tabPageFirewall.UseVisualStyleBackColor = true;
             // 
             // dataGridViewFirewall
@@ -474,7 +524,7 @@ namespace Ite2InstallTool
             this.btnFirewallBackup.Name = "btnFirewallBackup";
             this.btnFirewallBackup.Size = new System.Drawing.Size(180, 40);
             this.btnFirewallBackup.TabIndex = 1;
-            this.btnFirewallBackup.Text = "≥∆•˜®æ§ı¿≥]©w";
+            this.btnFirewallBackup.Text = "ÂÇô‰ªΩÈò≤ÁÅ´ÁâÜË®≠ÂÆö";
             this.btnFirewallBackup.UseVisualStyleBackColor = true;
             this.btnFirewallBackup.Click += new System.EventHandler(this.btnFirewallBackup_Click);
             // 
@@ -485,7 +535,7 @@ namespace Ite2InstallTool
             this.btnFirewallLoadCompare.Name = "btnFirewallLoadCompare";
             this.btnFirewallLoadCompare.Size = new System.Drawing.Size(180, 40);
             this.btnFirewallLoadCompare.TabIndex = 2;
-            this.btnFirewallLoadCompare.Text = "∏¸§J/§Ò∏˚≥∆•˜";
+            this.btnFirewallLoadCompare.Text = "ËºâÂÖ•/ÊØîËºÉÂÇô‰ªΩ";
             this.btnFirewallLoadCompare.UseVisualStyleBackColor = true;
             this.btnFirewallLoadCompare.Click += new System.EventHandler(this.btnFirewallLoadCompare_Click);
             // 
@@ -496,7 +546,7 @@ namespace Ite2InstallTool
             this.btnFirewallApply.Name = "btnFirewallApply";
             this.btnFirewallApply.Size = new System.Drawing.Size(180, 40);
             this.btnFirewallApply.TabIndex = 3;
-            this.btnFirewallApply.Text = "ÆM•ŒøÔ®˙≥W´h";
+            this.btnFirewallApply.Text = "Â•óÁî®ÈÅ∏ÂèñË¶èÂâá";
             this.btnFirewallApply.UseVisualStyleBackColor = true;
             this.btnFirewallApply.Click += new System.EventHandler(this.btnFirewallApply_Click);
             // 
@@ -507,26 +557,29 @@ namespace Ite2InstallTool
             this.btnFirewallRefresh.Name = "btnFirewallRefresh";
             this.btnFirewallRefresh.Size = new System.Drawing.Size(150, 40);
             this.btnFirewallRefresh.TabIndex = 4;
-            this.btnFirewallRefresh.Text = "≠´∑sæ„≤z";
+            this.btnFirewallRefresh.Text = "ÈáçÊñ∞Êï¥ÁêÜ";
             this.btnFirewallRefresh.UseVisualStyleBackColor = true;
             this.btnFirewallRefresh.Click += new System.EventHandler(this.btnFirewallRefresh_Click);
-            // 
+            //
             // tabPageDll
-            // 
+            //
+            this.tabPageDll.Controls.Add(this.lblFolderList);
             this.tabPageDll.Controls.Add(this.listFolders);
+            this.tabPageDll.Controls.Add(this.btnBrowse);
+            this.tabPageDll.Controls.Add(this.btnRemovePath);
+            this.tabPageDll.Controls.Add(this.txtFolderPath);
+            this.tabPageDll.Controls.Add(this.btnAddPath);
+            this.tabPageDll.Controls.Add(this.dataGridView1);
             this.tabPageDll.Controls.Add(this.btnZipConfigs);
             this.tabPageDll.Controls.Add(this.btnExport);
-            this.tabPageDll.Controls.Add(this.dataGridView1);
-            this.tabPageDll.Controls.Add(this.btnBrowse);
             this.tabPageDll.Controls.Add(this.loadingPanel);
-            this.tabPageDll.Controls.Add(this.progressBarLoading);
             this.tabPageDll.Location = new System.Drawing.Point(4, 30);
             this.tabPageDll.Margin = new System.Windows.Forms.Padding(4);
             this.tabPageDll.Name = "tabPageDll";
             this.tabPageDll.Padding = new System.Windows.Forms.Padding(4);
             this.tabPageDll.Size = new System.Drawing.Size(1572, 846);
             this.tabPageDll.TabIndex = 0;
-            this.tabPageDll.Text = "DLL∏Í∞T";
+            this.tabPageDll.Text = "DLLË≥áË®ä";
             this.tabPageDll.UseVisualStyleBackColor = true;
             // 
             // loadingPanel
@@ -543,17 +596,17 @@ namespace Ite2InstallTool
             // loadingLabel
             // 
             this.loadingLabel.AutoSize = true;
-            this.loadingLabel.Font = new System.Drawing.Font("∑L≥n•ø∂¬≈È", 18F);
+            this.loadingLabel.Font = new System.Drawing.Font("ÂæÆËªüÊ≠£ÈªëÈ´î", 18F);
             this.loadingLabel.ForeColor = System.Drawing.Color.White;
             this.loadingLabel.Location = new System.Drawing.Point(120, 35);
             this.loadingLabel.Name = "loadingLabel";
             this.loadingLabel.Size = new System.Drawing.Size(260, 45);
             this.loadingLabel.TabIndex = 0;
-            this.loadingLabel.Text = "∏¸§J§§...Ω–µy≠‘";
+            this.loadingLabel.Text = "ËºâÂÖ•‰∏≠...Ë´ãÁ®çÂÄô";
             // 
             // progressBarLoading
             // 
-            this.progressBarLoading.Location = new System.Drawing.Point(10, 900);
+            this.progressBarLoading.Location = new System.Drawing.Point(10, 868);
             this.progressBarLoading.MarqueeAnimationSpeed = 40;
             this.progressBarLoading.Name = "progressBarLoading";
             this.progressBarLoading.Size = new System.Drawing.Size(1550, 12);

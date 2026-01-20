@@ -4,30 +4,34 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Management; // »İ°Ñ¦Ò System.Management.dll
-using System.ServiceProcess; // »İ°Ñ¦Ò System.ServiceProcess.dll
 using System.Windows.Forms;
-using System.Xml;
 
-using Microsoft.Web.Administration; // »İ°Ñ¦Ò Microsoft.Web.Administration.dll
+using ITE2ToolLib.Managers;
+using ITE2ToolLib.Models;
 
 namespace Ite2InstallTool
 {
     public partial class MainForm : Form
     {
-        private ServiceManager _serviceManager = new ServiceManager();
-        private IISManager _iisManager = new IISManager();
-        private FirewallManager _firewallManager = new FirewallManager();
+        private const string ServiceActionStart = "start";
+        private const string ServiceActionRestart = "restart";
+        private const string ServiceActionBackup = "backup";
+        private const string ServiceActionExplorer = "explorer";
+        private const string FolderBrowserDialogDescription = "è«‹é¸æ“‡å‚™ä»½ç›®çš„è³‡æ–™å¤¾";
 
-        private ContextMenuStrip serviceContextMenu;
-        private Timer servicePendingTimer;
+        private readonly ServiceManager _serviceManager = new ServiceManager();
+        private readonly IISManager _iisManager = new IISManager();
+        private readonly FirewallManager _firewallManager = new FirewallManager();
+
+        private readonly ContextMenuStrip serviceContextMenu;
+        private readonly Timer servicePendingTimer = new Timer();
         private int? lastServiceScrollIndex = null;
-        private List<string> pendingServiceNames = new List<string>();
+        private readonly List<string> pendingServiceNames = new List<string>();
 
-        private ContextMenuStrip iisContextMenu;
-        private Timer iisPendingTimer;
+        private readonly ContextMenuStrip iisContextMenu;
+        private readonly Timer iisPendingTimer = new Timer();
         private int? lastIISScrollIndex = null;
-        private List<string> pendingIISSiteNames = new List<string>();
+        private readonly List<string> pendingIISSiteNames = new List<string>();
 
         public MainForm()
         {
@@ -40,35 +44,58 @@ namespace Ite2InstallTool
             InitFirewallGrid();
             dataGridViewIIS.RowPrePaint += dataGridViewIIS_RowPrePaint;
 
-            // ¥kÁä¿ï³æ
+            // æœå‹™å³éµé¸å–®
             serviceContextMenu = new ContextMenuStrip();
-            serviceContextMenu.Items.Add("±Ò°Ê", null, (s, e) => ServiceContextMenuAction("start"));
-            serviceContextMenu.Items.Add("°±¤î", null, (s, e) => ServiceContextMenuAction("stop"));
-            serviceContextMenu.Items.Add("­«±Ò", null, (s, e) => ServiceContextMenuAction("restart"));
-            serviceContextMenu.Items.Add("³Æ¥÷", null, (s, e) => ServiceContextMenuAction("backup"));
-            serviceContextMenu.Items.Add("¶}±Ò¸ê®Æ§¨", null, (s, e) => ServiceContextMenuAction("explorer"));
+            serviceContextMenu.Items.Add("å•Ÿå‹•", null, (s, e) => ServiceContextMenuAction(ServiceActionStart));
+            serviceContextMenu.Items.Add("åœæ­¢", null, (s, e) => ServiceContextMenuAction("stop"));
+            serviceContextMenu.Items.Add("é‡å•Ÿ", null, (s, e) => ServiceContextMenuAction(ServiceActionRestart));
+            serviceContextMenu.Items.Add("å‚™ä»½", null, (s, e) => ServiceContextMenuAction(ServiceActionBackup));
+            serviceContextMenu.Items.Add("é–‹å•Ÿè³‡æ–™å¤¾", null, (s, e) => ServiceContextMenuAction(ServiceActionExplorer));
             dataGridViewService.ContextMenuStrip = serviceContextMenu;
             dataGridViewService.MouseDown += DataGridViewService_MouseDown;
 
             // PENDING timer
-            servicePendingTimer = new Timer();
             servicePendingTimer.Interval = 1000;
             servicePendingTimer.Tick += ServicePendingTimer_Tick;
 
-            // IIS ¥kÁä¿ï³æ
+            // IIS å³éµé¸å–®
             iisContextMenu = new ContextMenuStrip();
-            iisContextMenu.Items.Add("±Ò°Ê", null, (s, e) => IISContextMenuAction("start"));
-            iisContextMenu.Items.Add("°±¤î", null, (s, e) => IISContextMenuAction("stop"));
-            iisContextMenu.Items.Add("­«±Ò", null, (s, e) => IISContextMenuAction("restart"));
-            iisContextMenu.Items.Add("³Æ¥÷", null, (s, e) => IISContextMenuAction("backup"));
-            iisContextMenu.Items.Add("¶}±Ò¸ê®Æ§¨", null, (s, e) => IISContextMenuAction("explorer"));
+            iisContextMenu.Items.Add("å•Ÿå‹•", null, (s, e) => IISContextMenuAction(ServiceActionStart));
+            iisContextMenu.Items.Add("åœæ­¢", null, (s, e) => IISContextMenuAction("stop"));
+            iisContextMenu.Items.Add("é‡å•Ÿ", null, (s, e) => IISContextMenuAction(ServiceActionRestart));
+            iisContextMenu.Items.Add("å‚™ä»½", null, (s, e) => IISContextMenuAction(ServiceActionBackup));
+            iisContextMenu.Items.Add("é–‹å•Ÿè³‡æ–™å¤¾", null, (s, e) => IISContextMenuAction(ServiceActionExplorer));
             dataGridViewIIS.ContextMenuStrip = iisContextMenu;
             dataGridViewIIS.MouseDown += DataGridViewIIS_MouseDown;
 
             // IIS PENDING timer
-            iisPendingTimer = new Timer();
             iisPendingTimer.Interval = 1000;
             iisPendingTimer.Tick += IISPendingTimer_Tick;
+
+            // è·¯å¾‘è¼¸å…¥æ¡†æç¤ºæ–‡å­—
+            SetPlaceholder(txtFolderPath, "åœ¨æ­¤è²¼ä¸Šæˆ–è¼¸å…¥è³‡æ–™å¤¾è·¯å¾‘...");
+        }
+
+        private void SetPlaceholder(TextBox textBox, string placeholder)
+        {
+            textBox.Text = placeholder;
+            textBox.ForeColor = System.Drawing.Color.Gray;
+            textBox.Enter += (s, e) =>
+            {
+                if (textBox.Text == placeholder)
+                {
+                    textBox.Text = "";
+                    textBox.ForeColor = System.Drawing.Color.Black;
+                }
+            };
+            textBox.Leave += (s, e) =>
+            {
+                if (string.IsNullOrWhiteSpace(textBox.Text))
+                {
+                    textBox.Text = placeholder;
+                    textBox.ForeColor = System.Drawing.Color.Gray;
+                }
+            };
         }
 
         private void LoadServiceListToGrid()
@@ -88,51 +115,102 @@ namespace Ite2InstallTool
         {
             dataGridViewFirewall.AutoGenerateColumns = false;
             dataGridViewFirewall.Columns.Clear();
-            dataGridViewFirewall.Columns.Add(new DataGridViewCheckBoxColumn { Name = "Apply", HeaderText = "®M¥Î", Width = 60 });
-            dataGridViewFirewall.Columns.Add(new DataGridViewTextBoxColumn { Name = "Name", HeaderText = "³W«h¦WºÙ", DataPropertyName = "Name", Width = 200 });
-            dataGridViewFirewall.Columns.Add(new DataGridViewTextBoxColumn { Name = "Direction", HeaderText = "¤è¦V", DataPropertyName = "Direction", Width = 80 });
-            dataGridViewFirewall.Columns.Add(new DataGridViewTextBoxColumn { Name = "Action", HeaderText = "°Ê§@", DataPropertyName = "Action", Width = 80 });
-            dataGridViewFirewall.Columns.Add(new DataGridViewTextBoxColumn { Name = "Profile", HeaderText = "³]©wÀÉ", DataPropertyName = "Profile", Width = 80 });
-            dataGridViewFirewall.Columns.Add(new DataGridViewTextBoxColumn { Name = "LocalPort", HeaderText = "¥»¦a³s±µ°ğ", DataPropertyName = "LocalPort", Width = 100 });
-            dataGridViewFirewall.Columns.Add(new DataGridViewTextBoxColumn { Name = "RemotePort", HeaderText = "»·ºİ³s±µ°ğ", DataPropertyName = "RemotePort", Width = 100 });
-            dataGridViewFirewall.Columns.Add(new DataGridViewTextBoxColumn { Name = "Protocol", HeaderText = "¨ó©w", DataPropertyName = "Protocol", Width = 80 });
-            dataGridViewFirewall.Columns.Add(new DataGridViewTextBoxColumn { Name = "CompareResult", HeaderText = "¤ñ¸ûµ²ªG", DataPropertyName = "CompareResult", Width = 120 });
+            dataGridViewFirewall.Columns.Add(new DataGridViewCheckBoxColumn { Name = "Apply", HeaderText = "å¥—ç”¨", Width = 60 });
+            dataGridViewFirewall.Columns.Add(new DataGridViewTextBoxColumn { Name = "Name", HeaderText = "è¦å‰‡åç¨±", DataPropertyName = "Name", Width = 200 });
+            dataGridViewFirewall.Columns.Add(new DataGridViewTextBoxColumn { Name = "Direction", HeaderText = "æ–¹å‘", DataPropertyName = "Direction", Width = 80 });
+            dataGridViewFirewall.Columns.Add(new DataGridViewTextBoxColumn { Name = "Action", HeaderText = "å‹•ä½œ", DataPropertyName = "Action", Width = 80 });
+            dataGridViewFirewall.Columns.Add(new DataGridViewTextBoxColumn { Name = "Profile", HeaderText = "è¨­å®šæª”", DataPropertyName = "Profile", Width = 80 });
+            dataGridViewFirewall.Columns.Add(new DataGridViewTextBoxColumn { Name = "LocalPort", HeaderText = "æœ¬åœ°é€£æ¥åŸ ", DataPropertyName = "LocalPort", Width = 100 });
+            dataGridViewFirewall.Columns.Add(new DataGridViewTextBoxColumn { Name = "RemotePort", HeaderText = "é ç«¯é€£æ¥åŸ ", DataPropertyName = "RemotePort", Width = 100 });
+            dataGridViewFirewall.Columns.Add(new DataGridViewTextBoxColumn { Name = "Protocol", HeaderText = "å”å®š", DataPropertyName = "Protocol", Width = 80 });
+            dataGridViewFirewall.Columns.Add(new DataGridViewTextBoxColumn { Name = "CompareResult", HeaderText = "æ¯”è¼ƒçµæœ", DataPropertyName = "CompareResult", Width = 120 });
             dataGridViewFirewall.RowPrePaint += dataGridViewFirewall_RowPrePaint;
         }
 
-        private void dataGridViewFirewall_RowPrePaint(object sender, DataGridViewRowPrePaintEventArgs e)
+        private static void dataGridViewFirewall_RowPrePaint(object sender, DataGridViewRowPrePaintEventArgs e)
         {
             var grid = sender as DataGridView;
-            if (grid?.Rows[e.RowIndex].DataBoundItem is FirewallRuleInfo info)
+            if (grid == null) return;
+            var dataItem = grid.Rows[e.RowIndex].DataBoundItem as FirewallRuleInfo;
+            if (dataItem != null)
             {
-                switch (info.CompareResult)
-                {
-                    case "·s¼W":
-                        grid.Rows[e.RowIndex].DefaultCellStyle.BackColor = System.Drawing.Color.LightGreen;
-                        break;
-                    case "¤£¦P":
-                        grid.Rows[e.RowIndex].DefaultCellStyle.BackColor = System.Drawing.Color.Khaki;
-                        break;
-                    case "²¾°£":
-                        grid.Rows[e.RowIndex].DefaultCellStyle.BackColor = System.Drawing.Color.LightCoral;
-                        break;
-                    default:
-                        grid.Rows[e.RowIndex].DefaultCellStyle.BackColor = System.Drawing.Color.White;
-                        break;
-                }
+                System.Drawing.Color bgColor;
+                if (dataItem.CompareResult == FirewallManager.CompareResultNew)
+                    bgColor = System.Drawing.Color.LightGreen; // æ–°å¢
+                else if (dataItem.CompareResult == FirewallManager.CompareResultDifferent)
+                    bgColor = System.Drawing.Color.Khaki; // ä¸åŒ
+                else if (dataItem.CompareResult == FirewallManager.CompareResultExtra)
+                    bgColor = System.Drawing.Color.LightCoral; // å¤šé¤˜
+                else
+                    bgColor = System.Drawing.Color.White;
+                grid.Rows[e.RowIndex].DefaultCellStyle.BackColor = bgColor;
             }
         }
 
-        private void btnBrowse_Click(object sender, EventArgs e)
+        private async void btnBrowse_Click(object sender, EventArgs e)
         {
             using (var dialog = new FolderBrowserDialog())
             {
+                // å¦‚æœæ¸…å–®ä¸­æœ‰é¸å–çš„è·¯å¾‘ï¼Œå°±å¾é‚£å€‹è·¯å¾‘é–‹å§‹ç€è¦½
+                if (listFolders.SelectedItem != null)
+                {
+                    string selectedPath = listFolders.SelectedItem.ToString();
+                    if (Directory.Exists(selectedPath))
+                        dialog.SelectedPath = selectedPath;
+                }
+                else if (listFolders.Items.Count > 0)
+                {
+                    // å¦å‰‡ä½¿ç”¨æ¸…å–®ä¸­æœ€å¾Œä¸€å€‹è·¯å¾‘
+                    string lastPath = listFolders.Items[listFolders.Items.Count - 1].ToString();
+                    if (Directory.Exists(lastPath))
+                        dialog.SelectedPath = lastPath;
+                }
+
                 if (dialog.ShowDialog() == DialogResult.OK)
                 {
                     if (!listFolders.Items.Contains(dialog.SelectedPath))
                         listFolders.Items.Add(dialog.SelectedPath);
-                    LoadDllInfo(GetAllSelectedFolders());
+                    await LoadDllInfoAsync(GetAllSelectedFolders());
                 }
+            }
+        }
+
+        private async void btnAddPath_Click(object sender, EventArgs e)
+        {
+            string path = txtFolderPath.Text.Trim();
+            string placeholder = "åœ¨æ­¤è²¼ä¸Šæˆ–è¼¸å…¥è³‡æ–™å¤¾è·¯å¾‘...";
+            if (string.IsNullOrWhiteSpace(path) || path == placeholder)
+            {
+                MessageBox.Show("è«‹è¼¸å…¥è³‡æ–™å¤¾è·¯å¾‘");
+                return;
+            }
+            if (!Directory.Exists(path))
+            {
+                MessageBox.Show("è³‡æ–™å¤¾è·¯å¾‘ä¸å­˜åœ¨ï¼š" + path);
+                return;
+            }
+            if (!listFolders.Items.Contains(path))
+            {
+                listFolders.Items.Add(path);
+                txtFolderPath.Clear();
+                await LoadDllInfoAsync(GetAllSelectedFolders());
+            }
+            else
+            {
+                MessageBox.Show("æ­¤è·¯å¾‘å·²åœ¨æ¸…å–®ä¸­");
+            }
+        }
+
+        private async void btnRemovePath_Click(object sender, EventArgs e)
+        {
+            if (listFolders.SelectedItem != null)
+            {
+                listFolders.Items.Remove(listFolders.SelectedItem);
+                await LoadDllInfoAsync(GetAllSelectedFolders());
+            }
+            else
+            {
+                MessageBox.Show("è«‹å…ˆé¸æ“‡è¦ç§»é™¤çš„è·¯å¾‘");
             }
         }
 
@@ -144,27 +222,47 @@ namespace Ite2InstallTool
             return list;
         }
 
-        private void LoadDllInfo(List<string> folderPaths)
+        private async System.Threading.Tasks.Task LoadDllInfoAsync(List<string> folderPaths)
         {
-            var list = new List<DllInfo>();
-            foreach (var folderPath in folderPaths)
+            ShowLoading();
+            try
             {
-                if (!Directory.Exists(folderPath)) continue;
-                var files = Directory.GetFiles(folderPath, "*.dll", SearchOption.AllDirectories);
-                foreach (var file in files)
+                var list = await System.Threading.Tasks.Task.Run(() =>
                 {
-                    var versionInfo = FileVersionInfo.GetVersionInfo(file);
-                    var info = new DllInfo
+                    var result = new List<DllInfo>();
+                    foreach (var folderPath in folderPaths)
                     {
-                        FileName = Path.GetFileName(file),
-                        Version = versionInfo.FileVersion,
-                        ReleaseDate = File.GetLastWriteTime(file),
-                        FilePath = file
-                    };
-                    list.Add(info);
-                }
+                        if (!Directory.Exists(folderPath)) continue;
+                        try
+                        {
+                            var files = Directory.GetFiles(folderPath, "*.dll", SearchOption.AllDirectories);
+                            foreach (var file in files)
+                            {
+                                try
+                                {
+                                    var versionInfo = FileVersionInfo.GetVersionInfo(file);
+                                    var info = new DllInfo
+                                    {
+                                        FileName = Path.GetFileName(file),
+                                        Version = versionInfo.FileVersion,
+                                        ReleaseDate = File.GetLastWriteTime(file),
+                                        FilePath = file
+                                    };
+                                    result.Add(info);
+                                }
+                                catch { } // å¿½ç•¥ç„¡æ³•è®€å–çš„æª”æ¡ˆ
+                            }
+                        }
+                        catch { } // å¿½ç•¥ç„¡æ³•å­˜å–çš„è³‡æ–™å¤¾
+                    }
+                    return result;
+                });
+                dataGridView1.DataSource = list;
             }
-            dataGridView1.DataSource = list;
+            finally
+            {
+                HideLoading();
+            }
         }
 
         private void btnExport_Click(object sender, EventArgs e)
@@ -183,18 +281,10 @@ namespace Ite2InstallTool
                                 sw.WriteLine($"{item.FileName},{item.Version},{item.ReleaseDate:yyyy-MM-dd HH:mm:ss},{item.FilePath}");
                             }
                         }
-                        MessageBox.Show("¶×¥X§¹¦¨");
+                        MessageBox.Show("åŒ¯å‡ºå®Œæˆ");
                     }
                 }
             }
-        }
-
-        private string GetRelativePath(string basePath, string fullPath)
-        {
-            if (!basePath.EndsWith("\\")) basePath += "\\";
-            var uriBase = new Uri(basePath);
-            var uriFile = new Uri(fullPath);
-            return Uri.UnescapeDataString(uriBase.MakeRelativeUri(uriFile).ToString().Replace('/', Path.DirectorySeparatorChar));
         }
 
         private void btnZipConfigs_Click(object sender, EventArgs e)
@@ -202,46 +292,68 @@ namespace Ite2InstallTool
             var folders = GetAllSelectedFolders();
             if (folders.Count == 0)
             {
-                MessageBox.Show("½Ğ¥ı¿ï¾Ü¦³®Äªº¸ê®Æ§¨¸ô®|");
+                MessageBox.Show("è«‹å…ˆé¸æ“‡æœ‰æ•ˆçš„è³‡æ–™å¤¾è·¯å¾‘");
                 return;
             }
+
             using (var sfd = new SaveFileDialog { Filter = "Zip files (*.zip)|*.zip", FileName = "configs.zip" })
             {
-                if (sfd.ShowDialog() == DialogResult.OK)
+                if (sfd.ShowDialog() != DialogResult.OK) return;
+                try
                 {
-                    try
+                    var configFiles = CollectConfigFiles(folders);
+                    if (configFiles.Count == 0)
                     {
-                        var configFiles = new List<(string file, string baseFolder)>();
-                        foreach (var baseFolder in folders)
-                        {
-                            if (!Directory.Exists(baseFolder)) continue;
-                            var files = Directory.GetFiles(baseFolder, "*.*", SearchOption.AllDirectories);
-                            foreach (var file in files)
-                            {
-                                string ext = Path.GetExtension(file).ToLower();
-                                if (ext == ".config" || ext == ".xml" || ext == ".json")
-                                    configFiles.Add((file, baseFolder));
-                            }
-                        }
-                        if (configFiles.Count == 0)
-                        {
-                            MessageBox.Show("§ä¤£¨ì¥ô¦ó config¡Bxml ©Î json ÀÉ®×");
-                            return;
-                        }
-                        using (var zip = System.IO.Compression.ZipFile.Open(sfd.FileName, System.IO.Compression.ZipArchiveMode.Create))
-                        {
-                            foreach (var (file, baseFolder) in configFiles)
-                            {
-                                string relPath = GetRelativePath(baseFolder, file);
-                                zip.CreateEntryFromFile(file, relPath);
-                            }
-                        }
-                        MessageBox.Show("À£ÁY§¹¦¨");
+                        MessageBox.Show("æ‰¾ä¸åˆ°ä»»ä½• configã€xml æˆ– json æª”æ¡ˆ");
+                        return;
                     }
-                    catch (Exception ex)
+                    CreateConfigZip(sfd.FileName, configFiles);
+                    MessageBox.Show("å£“ç¸®å®Œæˆ");
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("å£“ç¸®å¤±æ•—: " + ex.Message);
+                }
+            }
+        }
+
+        private static List<(string file, string baseFolder)> CollectConfigFiles(List<string> folders)
+        {
+            var configFiles = new List<(string file, string baseFolder)>();
+            var configExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".config", ".xml", ".json" };
+
+            foreach (var baseFolder in folders)
+            {
+                if (!Directory.Exists(baseFolder)) continue;
+
+                var files = Directory.GetFiles(baseFolder, "*.*", SearchOption.AllDirectories);
+                foreach (var file in files)
+                {
+                    if (configExtensions.Contains(Path.GetExtension(file)))
                     {
-                        MessageBox.Show("À£ÁY¥¢±Ñ: " + ex.Message);
+                        configFiles.Add((file, baseFolder));
                     }
+                }
+            }
+            return configFiles;
+        }
+
+        private static void CreateConfigZip(string zipPath, List<(string file, string baseFolder)> configFiles)
+        {
+            // å¦‚æœæª”æ¡ˆå·²å­˜åœ¨å‰‡åˆªé™¤
+            if (File.Exists(zipPath))
+                File.Delete(zipPath);
+
+            using (var archive = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+            {
+                foreach (var (file, baseFolder) in configFiles)
+                {
+                    // è¨ˆç®—ç›¸å°è·¯å¾‘ä½œç‚º zip å…§çš„è·¯å¾‘
+                    string relativePath = file.Substring(baseFolder.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    // åŠ ä¸ŠåŸºåº•è³‡æ–™å¤¾åç¨±ä½œç‚ºå‰ç¶´ï¼Œé¿å…ä¸åŒä¾†æºçš„åŒåæª”æ¡ˆè¡çª
+                    string baseFolderName = Path.GetFileName(baseFolder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                    string entryName = Path.Combine(baseFolderName, relativePath);
+                    archive.CreateEntryFromFile(file, entryName);
                 }
             }
         }
@@ -259,7 +371,7 @@ namespace Ite2InstallTool
             }
         }
 
-        private string GetDeployFolder()
+        private static string GetDeployFolder()
         {
             string defaultPath = @"C:\Deploy";
             if (Directory.Exists(defaultPath))
@@ -279,45 +391,67 @@ namespace Ite2InstallTool
         {
             var selected = GetSelectedServiceItems();
             if (selected.Count == 0) return;
-            pendingServiceNames.Clear();
-            if (action == "backup")
+
+            switch (action)
             {
-                using (var dialog = new FolderBrowserDialog())
-                {
-                    dialog.Description = "½Ğ¿ï¾Ü³Æ¥÷¥Øªº¸ê®Æ§¨";
-                    dialog.SelectedPath = GetDeployFolder();
-                    if (dialog.ShowDialog() == DialogResult.OK)
-                    {
-                        try
-                        {
-                            _serviceManager.BackupServiceFolders(selected, dialog.SelectedPath);
-                            MessageBox.Show("³Æ¥÷§¹¦¨");
-                        }
-                        catch (Exception ex)
-                        {
-                            MessageBox.Show($"³Æ¥÷¥¢±Ñ: {ex.Message}");
-                        }
-                    }
-                }
-                return;
+                case ServiceActionBackup:
+                    BackupSelectedServices(selected);
+                    return;
+                case ServiceActionExplorer:
+                    OpenServiceFolders(selected);
+                    return;
+                default:
+                    ExecuteServiceAction(selected, action);
+                    break;
             }
-            if (action == "explorer")
+        }
+
+        private void BackupSelectedServices(List<ServiceInfo> selected)
+        {
+            using (var dialog = new FolderBrowserDialog())
             {
-                foreach (var svc in selected)
+                dialog.Description = FolderBrowserDialogDescription;
+                dialog.SelectedPath = GetDeployFolder();
+                if (dialog.ShowDialog() != DialogResult.OK) return;
+
+                try
                 {
-                    if (!string.IsNullOrWhiteSpace(svc.InstallPath) && File.Exists(svc.InstallPath))
-                        Process.Start("explorer.exe", $"/select,\"{svc.InstallPath}\"");
+                    _serviceManager.BackupServiceFolders(selected, dialog.SelectedPath);
+                    MessageBox.Show("å‚™ä»½å®Œæˆ");
                 }
-                return;
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"å‚™ä»½å¤±æ•—: {ex.Message}");
+                }
             }
+        }
+
+        private static void OpenServiceFolders(List<ServiceInfo> selected)
+        {
             foreach (var svc in selected)
             {
-                if (action == "start")
-                    _serviceManager.StartService(svc.ServiceName);
-                else if (action == "stop")
-                    _serviceManager.StopService(svc.ServiceName);
-                else if (action == "restart")
-                    _serviceManager.RestartService(svc.ServiceName);
+                if (!string.IsNullOrWhiteSpace(svc.InstallPath) && File.Exists(svc.InstallPath))
+                    Process.Start("explorer.exe", $"/select,\"{svc.InstallPath}\"");
+            }
+        }
+
+        private void ExecuteServiceAction(List<ServiceInfo> selected, string action)
+        {
+            pendingServiceNames.Clear();
+            foreach (var svc in selected)
+            {
+                switch (action)
+                {
+                    case ServiceActionStart:
+                        _serviceManager.StartService(svc.ServiceName);
+                        break;
+                    case "stop":
+                        _serviceManager.StopService(svc.ServiceName);
+                        break;
+                    case ServiceActionRestart:
+                        _serviceManager.RestartService(svc.ServiceName);
+                        break;
+                }
                 pendingServiceNames.Add(svc.ServiceName);
             }
             RefreshServiceListAndCheckPending();
@@ -325,29 +459,37 @@ namespace Ite2InstallTool
 
         private void RefreshServiceListAndCheckPending()
         {
-            // °O¿ıºu°Ê±ø¦ì¸m
+            // è¨˜éŒ„æ»¾å‹•æ¢ä½ç½®
             if (dataGridViewService.FirstDisplayedScrollingRowIndex >= 0)
                 lastServiceScrollIndex = dataGridViewService.FirstDisplayedScrollingRowIndex;
             else
                 lastServiceScrollIndex = null;
             LoadServiceListToGrid();
-            // ÁÙ­ìºu°Ê±ø
+            // é‚„åŸæ»¾å‹•æ¢
             if (lastServiceScrollIndex.HasValue && dataGridViewService.Rows.Count > lastServiceScrollIndex.Value)
                 dataGridViewService.FirstDisplayedScrollingRowIndex = lastServiceScrollIndex.Value;
-            // ÀË¬d¬O§_¦³ PENDING
-            bool hasPending = false;
-            foreach (DataGridViewRow row in dataGridViewService.Rows)
-            {
-                if (row.DataBoundItem is ServiceInfo info && pendingServiceNames.Contains(info.ServiceName))
-                {
-                    if (info.Status != "Running" && info.Status != "Stopped")
-                        hasPending = true;
-                }
-            }
+
+            // æª¢æŸ¥æ˜¯å¦æœ‰ PENDING ç‹€æ…‹çš„æœå‹™
+            bool hasPending = HasPendingService();
+
             if (hasPending)
                 servicePendingTimer.Start();
             else
                 servicePendingTimer.Stop();
+        }
+
+        private bool HasPendingService()
+        {
+            foreach (DataGridViewRow row in dataGridViewService.Rows)
+            {
+                if (row.DataBoundItem is ServiceInfo info &&
+                    pendingServiceNames.Contains(info.ServiceName) &&
+                    info.Status != "Running" && info.Status != "Stopped")
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void ServicePendingTimer_Tick(object sender, EventArgs e)
@@ -369,7 +511,7 @@ namespace Ite2InstallTool
             }
             RefreshServiceListAndCheckPending();
             if (failed.Count > 0)
-                MessageBox.Show("¥H¤UªA°È±Ò°Ê¥¢±Ñ (¨ä¾l¤w¹Á¸ÕÄ~Äò):\n" + string.Join("\n", failed));
+                MessageBox.Show("ä»¥ä¸‹æœå‹™å•Ÿå‹•å¤±æ•— (å…¶é¤˜å·²å˜—è©¦ç¹¼çºŒ):\n" + string.Join("\n", failed));
         }
 
         private void btnStopService_Click(object sender, EventArgs e)
@@ -386,7 +528,7 @@ namespace Ite2InstallTool
             }
             RefreshServiceListAndCheckPending();
             if (failed.Count > 0)
-                MessageBox.Show("¥H¤UªA°È°±¤î¥¢±Ñ (¨ä¾l¤w¹Á¸ÕÄ~Äò):\n" + string.Join("\n", failed));
+                MessageBox.Show("ä»¥ä¸‹æœå‹™åœæ­¢å¤±æ•— (å…¶é¤˜å·²å˜—è©¦ç¹¼çºŒ):\n" + string.Join("\n", failed));
         }
 
         private void btnChangeStartType_Click(object sender, EventArgs e)
@@ -407,7 +549,7 @@ namespace Ite2InstallTool
             }
             LoadServiceListToGrid();
             if (failed.Count > 0)
-                MessageBox.Show("¥H¤UªA°È­×§ï±Ò°ÊÃş«¬¥¢±Ñ:\n" + string.Join("\n", failed));
+                MessageBox.Show("ä»¥ä¸‹æœå‹™ä¿®æ”¹å•Ÿå‹•é¡å‹å¤±æ•—:\n" + string.Join("\n", failed));
         }
 
         private List<ServiceInfo> GetSelectedServiceItems()
@@ -435,7 +577,7 @@ namespace Ite2InstallTool
             }
             catch (Exception ex)
             {
-                MessageBox.Show("IIS ¸ü¤J¥¢±Ñ: " + ex.Message);
+                MessageBox.Show("IIS è¼‰å…¥å¤±æ•—: " + ex.Message);
             }
         }
 
@@ -448,7 +590,7 @@ namespace Ite2InstallTool
             }
             catch (Exception ex)
             {
-                MessageBox.Show("AppPool ¸ü¤J¥¢±Ñ: " + ex.Message);
+                MessageBox.Show("AppPool è¼‰å…¥å¤±æ•—: " + ex.Message);
             }
         }
 
@@ -510,80 +652,106 @@ namespace Ite2InstallTool
         {
             var selected = GetSelectedIISItems();
             if (selected.Count == 0) return;
-            pendingIISSiteNames.Clear();
-            if (action == "backup")
+
+            switch (action)
             {
-                using (var dialog = new FolderBrowserDialog())
-                {
-                    dialog.Description = "½Ğ¿ï¾Ü³Æ¥÷¥Øªº¸ê®Æ§¨";
-                    dialog.SelectedPath = GetDeployFolder();
-                    if (dialog.ShowDialog() == DialogResult.OK)
-                    {
-                        try
-                        {
-                            _iisManager.BackupIISFolders(selected, dialog.SelectedPath);
-                            MessageBox.Show("³Æ¥÷§¹¦¨");
-                        }
-                        catch (Exception ex)
-                        {
-                            MessageBox.Show($"³Æ¥÷¥¢±Ñ: {ex.Message}");
-                        }
-                    }
-                }
-                return;
+                case ServiceActionBackup:
+                    BackupSelectedIISItems(selected);
+                    return;
+                case ServiceActionExplorer:
+                    OpenIISFolders(selected);
+                    return;
+                default:
+                    ExecuteIISSiteAction(selected, action);
+                    break;
             }
-            if (action == "explorer")
+        }
+
+        private void BackupSelectedIISItems(List<IISInfo> selected)
+        {
+            using (var dialog = new FolderBrowserDialog())
             {
-                foreach (var item in selected)
+                dialog.Description = FolderBrowserDialogDescription;
+                dialog.SelectedPath = GetDeployFolder();
+                if (dialog.ShowDialog() != DialogResult.OK) return;
+
+                try
                 {
-                    if (!string.IsNullOrWhiteSpace(item.PhysicalPath) && Directory.Exists(item.PhysicalPath))
-                        Process.Start("explorer.exe", item.PhysicalPath);
+                    _iisManager.BackupIISFolders(selected, dialog.SelectedPath);
+                    MessageBox.Show("å‚™ä»½å®Œæˆ");
                 }
-                return;
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"å‚™ä»½å¤±æ•—: {ex.Message}");
+                }
             }
+        }
+
+        private static void OpenIISFolders(List<IISInfo> selected)
+        {
             foreach (var item in selected)
             {
-                if (item.Type == "Site")
+                if (!string.IsNullOrWhiteSpace(item.PhysicalPath) && Directory.Exists(item.PhysicalPath))
+                    Process.Start("explorer.exe", item.PhysicalPath);
+            }
+        }
+
+        private void ExecuteIISSiteAction(List<IISInfo> selected, string action)
+        {
+            pendingIISSiteNames.Clear();
+            foreach (var item in selected.Where(x => x.Type == "Site"))
+            {
+                switch (action)
                 {
-                    if (action == "start")
+                    case ServiceActionStart:
                         _iisManager.StartSite(item.Name);
-                    else if (action == "stop")
+                        break;
+                    case "stop":
                         _iisManager.StopSite(item.Name);
-                    else if (action == "restart")
+                        break;
+                    case ServiceActionRestart:
                         _iisManager.RestartSite(item.Name);
-                    pendingIISSiteNames.Add(item.Name);
+                        break;
                 }
+                pendingIISSiteNames.Add(item.Name);
             }
             RefreshIISListAndCheckPending();
         }
 
         private void RefreshIISListAndCheckPending()
         {
-            // °O¿ıºu°Ê±ø¦ì¸m
+            // è¨˜éŒ„æ»¾å‹•æ¢ä½ç½®
             if (dataGridViewIIS.FirstDisplayedScrollingRowIndex >= 0)
                 lastIISScrollIndex = dataGridViewIIS.FirstDisplayedScrollingRowIndex;
             else
                 lastIISScrollIndex = null;
             var list = _iisManager.LoadSitesInfo();
             dataGridViewIIS.DataSource = list;
-            // ÁÙ­ìºu°Ê±ø
+            // é‚„åŸæ»¾å‹•æ¢
             if (lastIISScrollIndex.HasValue && dataGridViewIIS.Rows.Count > lastIISScrollIndex.Value)
                 dataGridViewIIS.FirstDisplayedScrollingRowIndex = lastIISScrollIndex.Value;
             dataGridViewIIS.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
-            // ÀË¬d¬O§_¦³ PENDING
-            bool hasPending = false;
-            foreach (DataGridViewRow row in dataGridViewIIS.Rows)
-            {
-                if (row.DataBoundItem is IISInfo info && pendingIISSiteNames.Contains(info.Name) && info.Type == "Site")
-                {
-                    if (info.Status != "Started" && info.Status != "Stopped")
-                        hasPending = true;
-                }
-            }
+            // æª¢æŸ¥æ˜¯å¦æœ‰ PENDING ç‹€æ…‹çš„ç«™é»
+            bool hasPending = HasPendingIISSite();
             if (hasPending)
                 iisPendingTimer.Start();
             else
                 iisPendingTimer.Stop();
+        }
+
+        private bool HasPendingIISSite()
+        {
+            foreach (DataGridViewRow row in dataGridViewIIS.Rows)
+            {
+                if (row.DataBoundItem is IISInfo info &&
+                    pendingIISSiteNames.Contains(info.Name) &&
+                    info.Type == "Site" &&
+                    info.Status != "Started" && info.Status != "Stopped")
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void IISPendingTimer_Tick(object sender, EventArgs e)
@@ -627,23 +795,23 @@ namespace Ite2InstallTool
             var selected = GetSelectedIISItems();
             if (selected.Count == 0)
             {
-                MessageBox.Show("½Ğ¿ï¾Ü­n³Æ¥÷ªº IIS ¶µ¥Ø");
+                MessageBox.Show("è«‹é¸æ“‡è¦å‚™ä»½çš„ IIS é …ç›®");
                 return;
             }
             using (var dialog = new FolderBrowserDialog())
             {
-                dialog.Description = "½Ğ¿ï¾Ü³Æ¥÷¥Øªº¸ê®Æ§¨";
+                dialog.Description = FolderBrowserDialogDescription;
                 if (dialog.ShowDialog() == DialogResult.OK)
                 {
                     string backupRoot = dialog.SelectedPath;
                     try
                     {
                         _iisManager.BackupIISFolders(selected, backupRoot);
-                        MessageBox.Show("³Æ¥÷§¹¦¨");
+                        MessageBox.Show("å‚™ä»½å®Œæˆ");
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show($"³Æ¥÷¥¢±Ñ: {ex.Message}");
+                        MessageBox.Show($"å‚™ä»½å¤±æ•—: {ex.Message}");
                     }
                 }
             }
@@ -665,20 +833,22 @@ namespace Ite2InstallTool
                                 sw.WriteLine($"{item.Type},{item.Name},{item.Status},{item.Binding},{item.AppPool},{item.PhysicalPath},{item.Version}");
                             }
                         }
-                        MessageBox.Show("IIS²M³æ¶×¥X§¹¦¨");
+                        MessageBox.Show("IISæ¸…å–®åŒ¯å‡ºå®Œæˆ");
                     }
                 }
             }
             else
             {
-                MessageBox.Show("¨S¦³¥i¶×¥Xªº IIS ²M³æ");
+                MessageBox.Show("æ²’æœ‰å¯åŒ¯å‡ºçš„ IIS æ¸…å–®");
             }
         }
 
         private void dataGridViewIIS_RowPrePaint(object sender, DataGridViewRowPrePaintEventArgs e)
         {
             var grid = sender as DataGridView;
-            if (grid?.Rows[e.RowIndex].DataBoundItem is IISInfo info)
+            if (grid == null) return;
+            var info = grid.Rows[e.RowIndex].DataBoundItem as IISInfo;
+            if (info != null)
             {
                 if (string.Equals(info.Type, "AppPool", StringComparison.OrdinalIgnoreCase))
                 {
@@ -706,28 +876,28 @@ namespace Ite2InstallTool
         {
             if (dataGridViewIIS.SelectedRows.Count == 0)
             {
-                MessageBox.Show("½Ğ¿ï¾Ü¤@­Ó Site ©Î App ¶µ¥Ø");
+                MessageBox.Show("è«‹é¸æ“‡ä¸€å€‹ Site æˆ– App é …ç›®");
                 return;
             }
             var info = dataGridViewIIS.SelectedRows[0].DataBoundItem as IISInfo;
             if (info == null)
             {
-                MessageBox.Show("¿ï¨úªº¸ê®ÆµLªk¸ÑªR¬° IISInfo");
+                MessageBox.Show("é¸å–çš„è³‡æ–™ç„¡æ³•è§£æç‚º IISInfo");
                 return;
             }
             if (string.IsNullOrWhiteSpace(info.PhysicalPath))
             {
-                MessageBox.Show("PhysicalPath ¬°ªÅ");
+                MessageBox.Show("PhysicalPath ç‚ºç©º");
                 return;
             }
             if (!(info.Type == "Site" || info.Type == "App"))
             {
-                MessageBox.Show("¥u¯à°w¹ï Site ©Î App Åã¥ÜÀÉ®×");
+                MessageBox.Show("åªèƒ½é‡å° Site æˆ– App é¡¯ç¤ºæª”æ¡ˆ");
                 return;
             }
             if (!System.IO.Directory.Exists(info.PhysicalPath))
             {
-                MessageBox.Show($"§ä¤£¨ì¸ê®Æ§¨: {info.PhysicalPath}");
+                MessageBox.Show($"æ‰¾ä¸åˆ°è³‡æ–™å¤¾: {info.PhysicalPath}");
                 return;
             }
             ShowLoading();
@@ -745,7 +915,7 @@ namespace Ite2InstallTool
             HideLoading();
             if (files.Count == 0)
             {
-                MessageBox.Show("¸Ó¸ê®Æ§¨¤U¨S¦³¥ô¦ó DLL ©Î EXE ÀÉ®×");
+                MessageBox.Show("è©²è³‡æ–™å¤¾ä¸‹æ²’æœ‰ä»»ä½• DLL æˆ– EXE æª”æ¡ˆ");
                 return;
             }
             using (var dlg = new DllListDialog(files))
@@ -756,7 +926,7 @@ namespace Ite2InstallTool
 
         private async void btnFirewallBackup_Click(object sender, EventArgs e)
         {
-            using (var sfd = new SaveFileDialog { Filter = "¨¾¤õÀğ³Æ¥÷ (*.fwbak)|*.fwbak", FileName = "firewall_backup.fwbak" })
+            using (var sfd = new SaveFileDialog { Filter = "é˜²ç«ç‰†å‚™ä»½ (*.fwbak)|*.fwbak", FileName = "firewall_backup.fwbak" })
             {
                 if (sfd.ShowDialog() == DialogResult.OK)
                 {
@@ -764,11 +934,11 @@ namespace Ite2InstallTool
                     {
                         ShowLoading();
                         await System.Threading.Tasks.Task.Run(() => _firewallManager.BackupFirewallRulesToCsv(sfd.FileName));
-                        MessageBox.Show("¨¾¤õÀğ³]©w¤w³Æ¥÷");
+                        MessageBox.Show("é˜²ç«ç‰†è¨­å®šå·²å‚™ä»½");
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show("³Æ¥÷¥¢±Ñ: " + ex.Message);
+                        MessageBox.Show("å‚™ä»½å¤±æ•—: " + ex.Message);
                     }
                     finally
                     {
@@ -780,33 +950,31 @@ namespace Ite2InstallTool
 
         private async void btnFirewallLoadCompare_Click(object sender, EventArgs e)
         {
-            using (var ofd = new OpenFileDialog { Filter = "¨¾¤õÀğ³Æ¥÷ (*.fwbak)|*.fwbak" })
+            var ofd = new OpenFileDialog { Filter = "é˜²ç«ç‰†å‚™ä»½ (*.fwbak)|*.fwbak" };
+            if (ofd.ShowDialog() == DialogResult.OK)
             {
-                if (ofd.ShowDialog() == DialogResult.OK)
+                try
                 {
-                    try
-                    {
-                        ShowLoading();
-                        var current = await System.Threading.Tasks.Task.Run(() => _firewallManager.GetCurrentFirewallRules());
-                        var backup = await System.Threading.Tasks.Task.Run(() => _firewallManager.LoadFirewallRulesFromCsv(ofd.FileName));
-                        var compare = _firewallManager.CompareFirewallRules(current, backup);
-                        dataGridViewFirewall.DataSource = compare;
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show("¸ü¤J/¤ñ¸û¥¢±Ñ: " + ex.Message);
-                    }
-                    finally
-                    {
-                        HideLoading();
-                    }
+                    ShowLoading();
+                    var current = await System.Threading.Tasks.Task.Run(() => _firewallManager.GetCurrentFirewallRules());
+                    var backup = await System.Threading.Tasks.Task.Run(() => _firewallManager.LoadFirewallRulesFromCsv(ofd.FileName));
+                    var compare = _firewallManager.CompareFirewallRules(current, backup);
+                    dataGridViewFirewall.DataSource = compare;
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("è¼‰å…¥/æ¯”è¼ƒå¤±æ•—: " + ex.Message);
+                }
+                finally
+                {
+                    HideLoading();
                 }
             }
         }
 
         private async void tabControl1_SelectedIndexChanged(object sender, EventArgs e)
         {
-            // ¨¾¤õÀğ¤À­¶
+            // é˜²ç«ç‰†åˆ†é 
             if (tabControl1.SelectedTab == tabPageFirewall)
             {
                 try
@@ -817,14 +985,14 @@ namespace Ite2InstallTool
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show("¸ü¤J¨¾¤õÀğ³W«h¥¢±Ñ: " + ex.Message);
+                    MessageBox.Show("è¼‰å…¥é˜²ç«ç‰†è¦å‰‡å¤±æ•—: " + ex.Message);
                 }
                 finally
                 {
                     HideLoading();
                 }
             }
-            // IIS¶°°Ï¤À­¶
+            // IISé›†å€åˆ†é 
             if (tabControl1.SelectedTab == tabPageAppPool)
             {
                 btnAppPoolRefresh_Click(sender, e);
@@ -835,25 +1003,23 @@ namespace Ite2InstallTool
         {
             if (dataGridViewService.DataSource is List<ServiceInfo> list && list.Count > 0)
             {
-                using (var sfd = new SaveFileDialog { Filter = "CSV files (*.csv)|*.csv" })
+                var sfd = new SaveFileDialog { Filter = "CSV files (*.csv)|*.csv" };
+                if (sfd.ShowDialog() == DialogResult.OK)
                 {
-                    if (sfd.ShowDialog() == DialogResult.OK)
+                    using (var sw = new System.IO.StreamWriter(sfd.FileName))
                     {
-                        using (var sw = new System.IO.StreamWriter(sfd.FileName))
+                        sw.WriteLine("ServiceName,Status,StartType,Version,InstallPath,LastWriteTime");
+                        foreach (var item in list)
                         {
-                            sw.WriteLine("ServiceName,Status,StartType,Version,InstallPath,LastWriteTime");
-                            foreach (var item in list)
-                            {
-                                sw.WriteLine($"{item.ServiceName},{item.Status},{item.StartType},{item.Version},{item.InstallPath},{(item.LastWriteTime.HasValue ? item.LastWriteTime.Value.ToString("yyyy-MM-dd HH:mm:ss") : "")}");
-                            }
+                            sw.WriteLine($"{item.ServiceName},{item.Status},{item.StartType},{item.Version},{item.InstallPath},{(item.LastWriteTime.HasValue ? item.LastWriteTime.Value.ToString("yyyy-MM-dd HH:mm:ss") : "")}");
                         }
-                        MessageBox.Show("ªA°È²M³æ¶×¥X§¹¦¨");
                     }
+                    MessageBox.Show("æœå‹™æ¸…å–®åŒ¯å‡ºå®Œæˆ");
                 }
             }
             else
             {
-                MessageBox.Show("¨S¦³¥i¶×¥XªºªA°È²M³æ");
+                MessageBox.Show("æ²’æœ‰å¯åŒ¯å‡ºçš„æœå‹™æ¸…å–®");
             }
         }
 
@@ -867,7 +1033,7 @@ namespace Ite2InstallTool
             }
             catch (Exception ex)
             {
-                MessageBox.Show("­«·s¾ã²z¥¢±Ñ: " + ex.Message);
+                MessageBox.Show("é‡æ–°æ•´ç†å¤±æ•—: " + ex.Message);
             }
             finally
             {
@@ -879,40 +1045,34 @@ namespace Ite2InstallTool
         {
             if (dataGridViewFirewall.DataSource is List<FirewallRuleInfo> list)
             {
-                var toApply = list.FindAll(x => x.Apply && (x.CompareResult == "·s¼W" || x.CompareResult == "¤£¦P"));
+                var toApply = list.FindAll(x => x.Apply &&
+                    (x.CompareResult == FirewallManager.CompareResultNew ||
+                     x.CompareResult == FirewallManager.CompareResultDifferent));
+
                 if (toApply.Count == 0)
                 {
-                    MessageBox.Show("½Ğ¤Ä¿ï­n®M¥Îªº³W«h");
+                    MessageBox.Show("è«‹å‹¾é¸è¦å¥—ç”¨çš„è¦å‰‡");
                     return;
                 }
                 try
                 {
                     ShowLoading();
+                    var failedRules = new List<string>();
                     foreach (var rule in toApply)
                     {
-                        try
+                        if (!ApplyFirewallRule(rule, out string errorMsg))
                         {
-                            string cmd = $"advfirewall firewall add rule name=\"{rule.Name}\" dir={rule.Direction?.ToLower()} action={rule.Action?.ToLower()} profile={rule.Profile?.ToLower()} protocol={(string.IsNullOrEmpty(rule.Protocol)?"any":rule.Protocol.ToLower())} ";
-                            if (!string.IsNullOrEmpty(rule.LocalPort)) cmd += $"localport={rule.LocalPort} ";
-                            if (!string.IsNullOrEmpty(rule.RemotePort)) cmd += $"remoteport={rule.RemotePort} ";
-                            if (!string.IsNullOrEmpty(rule.Program)) cmd += $"program=\"{rule.Program}\" ";
-                            if (!string.IsNullOrEmpty(rule.Service)) cmd += $"service=\"{rule.Service}\" ";
-                            if (!string.IsNullOrEmpty(rule.LocalAddress)) cmd += $"localip={rule.LocalAddress} ";
-                            if (!string.IsNullOrEmpty(rule.RemoteAddress)) cmd += $"remoteip={rule.RemoteAddress} ";
-                            var psi = new System.Diagnostics.ProcessStartInfo("netsh", cmd)
-                            {
-                                CreateNoWindow = true,
-                                UseShellExecute = false
-                            };
-                            var proc = System.Diagnostics.Process.Start(psi);
-                            proc.WaitForExit();
-                        }
-                        catch (Exception ex)
-                        {
-                            MessageBox.Show($"®M¥Î³W«h {rule.Name} ¥¢±Ñ: {ex.Message}");
+                            failedRules.Add($"{rule.Name}: {errorMsg}");
                         }
                     }
-                    MessageBox.Show("®M¥Î§¹¦¨");
+                    if (failedRules.Count > 0)
+                    {
+                        MessageBox.Show($"éƒ¨åˆ†è¦å‰‡å¥—ç”¨å¤±æ•—:\n{string.Join("\n", failedRules)}");
+                    }
+                    else
+                    {
+                        MessageBox.Show("å¥—ç”¨å®Œæˆ");
+                    }
                 }
                 finally
                 {
@@ -921,34 +1081,126 @@ namespace Ite2InstallTool
             }
         }
 
+        /// <summary>
+        /// å®‰å…¨åœ°å¥—ç”¨é˜²ç«ç‰†è¦å‰‡ï¼Œé˜²æ­¢å‘½ä»¤æ³¨å…¥
+        /// </summary>
+        private static bool ApplyFirewallRule(FirewallRuleInfo rule, out string errorMsg)
+        {
+            errorMsg = null;
+            try
+            {
+                // é©—è­‰ä¸¦æ¸…ç†è¼¸å…¥å€¼ï¼Œé˜²æ­¢å‘½ä»¤æ³¨å…¥
+                string name = SanitizeNetshParam(rule.Name);
+                string direction = SanitizeNetshValue(rule.Direction?.ToLower(), new[] { "in", "out" }, "in");
+                string action = SanitizeNetshValue(rule.Action?.ToLower(), new[] { "allow", "block" }, "allow");
+                string profile = SanitizeNetshValue(rule.Profile?.ToLower(), new[] { "domain", "private", "public", "any" }, "any");
+                string protocol = SanitizeNetshValue(rule.Protocol?.ToLower(), new[] { "tcp", "udp", "icmpv4", "icmpv6", "any" }, "any");
+
+                var args = new List<string>
+                {
+                    "advfirewall", "firewall", "add", "rule",
+                    $"name=\"{name}\"",
+                    $"dir={direction}",
+                    $"action={action}",
+                    $"profile={profile}",
+                    $"protocol={protocol}"
+                };
+
+                // åªå…è¨±æ•¸å­—å’Œé€—è™Ÿçš„é€£æ¥åŸ 
+                if (!string.IsNullOrEmpty(rule.LocalPort) && IsValidPort(rule.LocalPort))
+                    args.Add($"localport={rule.LocalPort}");
+                if (!string.IsNullOrEmpty(rule.RemotePort) && IsValidPort(rule.RemotePort))
+                    args.Add($"remoteport={rule.RemotePort}");
+
+                // è·¯å¾‘éœ€è¦é¡å¤–è™•ç†
+                if (!string.IsNullOrEmpty(rule.Program))
+                    args.Add($"program=\"{SanitizeNetshParam(rule.Program)}\"");
+                if (!string.IsNullOrEmpty(rule.Service))
+                    args.Add($"service=\"{SanitizeNetshParam(rule.Service)}\"");
+
+                // IP åœ°å€é©—è­‰
+                if (!string.IsNullOrEmpty(rule.LocalAddress) && IsValidIpSpec(rule.LocalAddress))
+                    args.Add($"localip={rule.LocalAddress}");
+                if (!string.IsNullOrEmpty(rule.RemoteAddress) && IsValidIpSpec(rule.RemoteAddress))
+                    args.Add($"remoteip={rule.RemoteAddress}");
+
+                var psi = new ProcessStartInfo("netsh", string.Join(" ", args))
+                {
+                    CreateNoWindow = true,
+                    UseShellExecute = false,
+                    RedirectStandardError = true
+                };
+
+                using (var proc = Process.Start(psi))
+                {
+                    string err = proc.StandardError.ReadToEnd();
+                    proc.WaitForExit();
+                    if (proc.ExitCode != 0)
+                    {
+                        errorMsg = string.IsNullOrEmpty(err) ? $"Exit code {proc.ExitCode}" : err.Trim();
+                        return false;
+                    }
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                errorMsg = ex.Message;
+                return false;
+            }
+        }
+
+        private static string SanitizeNetshParam(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return string.Empty;
+            // ç§»é™¤å¯èƒ½å°è‡´å‘½ä»¤æ³¨å…¥çš„å­—ç¬¦
+            return value.Replace("\"", "").Replace("&", "").Replace("|", "").Replace(";", "").Replace("`", "");
+        }
+
+        private static string SanitizeNetshValue(string value, string[] allowedValues, string defaultValue)
+        {
+            if (string.IsNullOrEmpty(value)) return defaultValue;
+            return allowedValues.Contains(value) ? value : defaultValue;
+        }
+
+        private static bool IsValidPort(string port)
+        {
+            // åªå…è¨±æ•¸å­—ã€é€—è™Ÿã€é€£å­—è™Ÿï¼ˆç¯„åœï¼‰
+            return System.Text.RegularExpressions.Regex.IsMatch(port, @"^[\d,\-]+$");
+        }
+
+        private static bool IsValidIpSpec(string ip)
+        {
+            // å…è¨± IP åœ°å€ã€CIDRã€é€—è™Ÿåˆ†éš”ã€anyã€localsubnet ç­‰
+            return System.Text.RegularExpressions.Regex.IsMatch(ip, @"^[\d\.\-,/:a-zA-Z]+$");
+        }
+
         private void btnBackupServiceFolders_Click(object sender, EventArgs e)
         {
             var selected = GetSelectedServiceItems();
             if (selected.Count == 0)
             {
-                MessageBox.Show("½Ğ¥ı¬d¸ßªA°È¨Ã¿ï¾Ü­n³Æ¥÷ªºªA°È");
+                MessageBox.Show("è«‹å…ˆæŸ¥è©¢æœå‹™ä¸¦é¸æ“‡è¦å‚™ä»½çš„æœå‹™");
                 return;
             }
-            using (var dialog = new FolderBrowserDialog())
+            var dialog = new FolderBrowserDialog();
+            dialog.Description = FolderBrowserDialogDescription;
+            if (dialog.ShowDialog() == DialogResult.OK)
             {
-                dialog.Description = "½Ğ¿ï¾Ü³Æ¥÷¥Øªº¸ê®Æ§¨";
-                if (dialog.ShowDialog() == DialogResult.OK)
+                string backupRoot = dialog.SelectedPath;
+                try
                 {
-                    string backupRoot = dialog.SelectedPath;
-                    try
-                    {
-                        ShowLoading();
-                        _serviceManager.BackupServiceFolders(selected, backupRoot);
-                        MessageBox.Show("³Æ¥÷§¹¦¨");
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show($"³Æ¥÷¥¢±Ñ: {ex.Message}");
-                    }
-                    finally
-                    {
-                        HideLoading();
-                    }
+                    ShowLoading();
+                    _serviceManager.BackupServiceFolders(selected, backupRoot);
+                    MessageBox.Show("å‚™ä»½å®Œæˆ");
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"å‚™ä»½å¤±æ•—: {ex.Message}");
+                }
+                finally
+                {
+                    HideLoading();
                 }
             }
         }

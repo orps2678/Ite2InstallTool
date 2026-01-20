@@ -4,62 +4,72 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Microsoft.Web.Administration;
-using Ite2InstallTool;
+using ITE2ToolLib.Models;
 
-namespace Ite2InstallTool
+namespace ITE2ToolLib.Managers
 {
     public class IISManager
     {
         public List<IISInfo> LoadIISInfo()
         {
             var list = new List<IISInfo>();
-            using (var mgr = new ServerManager())
+            try
             {
-                foreach (var site in mgr?.Sites)
+                using (var mgr = new ServerManager())
                 {
-                    string bindings = string.Join("; ", site.Bindings.Select(b => b.BindingInformation + " [" + b.Protocol + "]"));
-                    string sitePath = site.Applications[0]?.VirtualDirectories[0]?.PhysicalPath;
-                    string siteVersion = GetDirectoryMainDllVersion(sitePath, site.Name);
-                    list.Add(new IISInfo
+                    foreach (var site in mgr.Sites)
                     {
-                        Type = "Site",
-                        Name = site.Name,
-                        Status = site.State.ToString(),
-                        Binding = bindings,
-                        AppPool = site.Applications[0]?.ApplicationPoolName,
-                        PhysicalPath = sitePath,
-                        Version = siteVersion
-                    });
-                    foreach (var app in site.Applications)
-                    {
-                        if (app.Path == "/") continue;
-                        string appPath = app.VirtualDirectories[0]?.PhysicalPath;
-                        string appVersion = GetDirectoryMainDllVersion(appPath, app.ApplicationPoolName ?? app.Path.TrimStart('/'));
+                        string bindings = string.Join("; ", site.Bindings.Select(b => b.BindingInformation + " [" + b.Protocol + "]"));
+                        // ÂÆâÂÖ®ÂèñÂæóÊ†πÊáâÁî®Á®ãÂºèÁöÑË∑ØÂæë
+                        var rootApp = site.Applications.FirstOrDefault(a => a.Path == "/");
+                        string sitePath = rootApp?.VirtualDirectories.FirstOrDefault()?.PhysicalPath;
+                        string siteVersion = GetDirectoryMainDllVersion(sitePath, site.Name);
                         list.Add(new IISInfo
                         {
-                            Type = "App",
-                            Name = site.Name + app.Path,
-                            Status = "-",
+                            Type = "Site",
+                            Name = site.Name,
+                            Status = site.State.ToString(),
+                            Binding = bindings,
+                            AppPool = rootApp?.ApplicationPoolName,
+                            PhysicalPath = sitePath ?? "-",
+                            Version = siteVersion
+                        });
+                        foreach (var app in site.Applications)
+                        {
+                            if (app.Path == "/") continue;
+                            string appPath = app.VirtualDirectories.FirstOrDefault()?.PhysicalPath;
+                            string appVersion = GetDirectoryMainDllVersion(appPath, app.ApplicationPoolName ?? app.Path.TrimStart('/'));
+                            list.Add(new IISInfo
+                            {
+                                Type = "App",
+                                Name = site.Name + app.Path,
+                                Status = "-",
+                                Binding = "-",
+                                AppPool = app.ApplicationPoolName,
+                                PhysicalPath = appPath ?? "-",
+                                Version = appVersion
+                            });
+                        }
+                    }
+                    foreach (var pool in mgr.ApplicationPools)
+                    {
+                        list.Add(new IISInfo
+                        {
+                            Type = "AppPool",
+                            Name = pool.Name,
+                            Status = pool.State.ToString(),
                             Binding = "-",
-                            AppPool = app.ApplicationPoolName,
-                            PhysicalPath = appPath,
-                            Version = appVersion
+                            AppPool = pool.Name,
+                            PhysicalPath = "-",
+                            Version = "-"
                         });
                     }
                 }
-                foreach (var pool in mgr.ApplicationPools)
-                {
-                    list.Add(new IISInfo
-                    {
-                        Type = "AppPool",
-                        Name = pool.Name,
-                        Status = pool.State.ToString(),
-                        Binding = "-",
-                        AppPool = pool.Name,
-                        PhysicalPath = "-",
-                        Version = "-"
-                    });
-                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"LoadIISInfo failed: {ex.Message}");
+                list.Add(new IISInfo { Type = "Error", Name = "IIS Êú™ÂÆâË£ùÊàñÁÑ°Ê≥ïÈÄ£Êé•", Status = ex.Message, Binding = "-", AppPool = "-", PhysicalPath = "-", Version = "-" });
             }
             return list;
         }
@@ -71,10 +81,12 @@ namespace Ite2InstallTool
             {
                 using (var mgr = new ServerManager())
                 {
-                    foreach (var site in mgr?.Sites)
+                    foreach (var site in mgr.Sites)
                     {
                         string bindings = string.Join("; ", site.Bindings.Select(b => b.BindingInformation + " [" + b.Protocol + "]"));
-                        string sitePath = site.Applications[0]?.VirtualDirectories[0]?.PhysicalPath;
+                        // ÂÆâÂÖ®ÂèñÂæóÊ†πÊáâÁî®Á®ãÂºèÁöÑË∑ØÂæë
+                        var rootApp = site.Applications.FirstOrDefault(a => a.Path == "/");
+                        string sitePath = rootApp?.VirtualDirectories.FirstOrDefault()?.PhysicalPath;
                         string siteVersion = GetDirectoryMainDllVersion(sitePath, site.Name);
                         list.Add(new IISInfo
                         {
@@ -82,14 +94,14 @@ namespace Ite2InstallTool
                             Name = site.Name,
                             Status = site.State.ToString(),
                             Binding = bindings,
-                            AppPool = site.Applications[0]?.ApplicationPoolName,
-                            PhysicalPath = sitePath,
+                            AppPool = rootApp?.ApplicationPoolName,
+                            PhysicalPath = sitePath ?? "-",
                             Version = siteVersion
                         });
                         foreach (var app in site.Applications)
                         {
                             if (app.Path == "/") continue;
-                            string appPath = app.VirtualDirectories[0]?.PhysicalPath;
+                            string appPath = app.VirtualDirectories.FirstOrDefault()?.PhysicalPath;
                             string appVersion = GetDirectoryMainDllVersion(appPath, app.ApplicationPoolName ?? app.Path.TrimStart('/'));
                             list.Add(new IISInfo
                             {
@@ -98,7 +110,7 @@ namespace Ite2InstallTool
                                 Status = "-",
                                 Binding = "-",
                                 AppPool = app.ApplicationPoolName,
-                                PhysicalPath = appPath,
+                                PhysicalPath = appPath ?? "-",
                                 Version = appVersion
                             });
                         }
@@ -107,7 +119,8 @@ namespace Ite2InstallTool
             }
             catch (Exception ex)
             {
-                list.Add(new IISInfo { Type = "Error", Name = "IIS •º¶w∏À©ŒµL™k¶s®˙", Status = ex.Message, Binding = "-", AppPool = "-", PhysicalPath = "-", Version = "-" });
+                Debug.WriteLine($"LoadSitesInfo failed: {ex.Message}");
+                list.Add(new IISInfo { Type = "Error", Name = "IIS Êú™ÂÆâË£ùÊàñÁÑ°Ê≥ïÈÄ£Êé•", Status = ex.Message, Binding = "-", AppPool = "-", PhysicalPath = "-", Version = "-" });
             }
             return list;
         }
@@ -136,7 +149,8 @@ namespace Ite2InstallTool
             }
             catch (Exception ex)
             {
-                list.Add(new IISInfo { Type = "Error", Name = "IIS •º¶w∏À©ŒµL™k¶s®˙", Status = ex.Message, Binding = "-", AppPool = "-", PhysicalPath = "-", Version = "-" });
+                Debug.WriteLine($"LoadAppPoolsInfo failed: {ex.Message}");
+                list.Add(new IISInfo { Type = "Error", Name = "IIS Êú™ÂÆâË£ùÊàñÁÑ°Ê≥ïÈÄ£Êé•", Status = ex.Message, Binding = "-", AppPool = "-", PhysicalPath = "-", Version = "-" });
             }
             return list;
         }
@@ -163,48 +177,79 @@ namespace Ite2InstallTool
 
         public bool RestartSite(string siteName, int maxRetry = 10, int retryIntervalMs = 1000)
         {
-            using (var mgr = new ServerManager())
+            try
             {
-                var site = mgr.Sites[siteName];
-                if (site == null) return false;
-                // Stop if not stopped
-                if (site.State != ObjectState.Stopped)
+                using (var mgr = new ServerManager())
                 {
-                    site.Stop();
-                    int stopWait = 0;
-                    while (site.State != ObjectState.Stopped && stopWait < 30)
+                    var site = mgr.Sites[siteName];
+                    if (site == null)
                     {
-                        System.Threading.Thread.Sleep(1000);
-                        site = mgr.Sites[siteName];
-                        stopWait++;
+                        Debug.WriteLine($"RestartSite: Site '{siteName}' not found");
+                        return false;
                     }
+
+                    StopSiteAndWait(site, siteName);
+                    return TryStartSiteWithRetry(site, siteName, maxRetry, retryIntervalMs);
                 }
-                // Try start with retry
-                int retry = 0;
-                while (retry < maxRetry)
-                {
-                    try
-                    {
-                        site.Start();
-                        int startWait = 0;
-                        while (site.State != ObjectState.Started && startWait < 30)
-                        {
-                            System.Threading.Thread.Sleep(1000);
-                            site = mgr.Sites[siteName];
-                            startWait++;
-                        }
-                        if (site.State == ObjectState.Started)
-                            return true;
-                    }
-                    catch { }
-                    System.Threading.Thread.Sleep(retryIntervalMs);
-                    site = mgr.Sites[siteName];
-                    if (site.State == ObjectState.Started)
-                        return true;
-                    retry++;
-                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"RestartSite failed for '{siteName}': {ex.Message}");
                 return false;
             }
+        }
+
+        private void StopSiteAndWait(Site site, string siteName, int timeoutSeconds = 30)
+        {
+            if (site.State == ObjectState.Stopped)
+                return;
+
+            site.Stop();
+            bool stopped = WaitForSiteState(site, ObjectState.Stopped, timeoutSeconds);
+            if (!stopped)
+            {
+                Debug.WriteLine($"RestartSite: Failed to stop site '{siteName}' within timeout");
+            }
+        }
+
+        private bool TryStartSiteWithRetry(Site site, string siteName, int maxRetry, int retryIntervalMs)
+        {
+            for (int retry = 0; retry < maxRetry; retry++)
+            {
+                if (TryStartSiteOnce(site, siteName, retry))
+                    return true;
+
+                System.Threading.Thread.Sleep(retryIntervalMs);
+                if (site.State == ObjectState.Started)
+                    return true;
+            }
+            return false;
+        }
+
+        private bool TryStartSiteOnce(Site site, string siteName, int retryCount)
+        {
+            try
+            {
+                if (site.State != ObjectState.Started)
+                {
+                    site.Start();
+                }
+                return WaitForSiteState(site, ObjectState.Started, 30);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"RestartSite retry {retryCount} failed for '{siteName}': {ex.Message}");
+                return false;
+            }
+        }
+
+        private bool WaitForSiteState(Site site, ObjectState targetState, int timeoutSeconds)
+        {
+            for (int waited = 0; waited < timeoutSeconds && site.State != targetState; waited++)
+            {
+                System.Threading.Thread.Sleep(1000);
+            }
+            return site.State == targetState;
         }
 
         public void StartAppPool(string poolName)
@@ -271,11 +316,11 @@ namespace Ite2InstallTool
                 string mainDll = null;
                 if (!string.IsNullOrWhiteSpace(name))
                 {
-                    // ¿u•˝¥Mß‰ªP name ¨€¶P©Œ√˛¶¸™∫ DLL
+                    // ÂÑ™ÂÖàÂ∞ãÊâæËàá name Áõ∏ÂêåÂêçÁ®±ÁöÑ DLL
                     mainDll = dllFiles.FirstOrDefault(f => Path.GetFileNameWithoutExtension(f).Equals(name, StringComparison.OrdinalIgnoreCase));
                     if (mainDll == null)
                     {
-                        // √˛¶¸: •]ßt name ¶r¶Í
+                        // Ê¨°ÈÅ∏: ÂåÖÂê´ name Â≠ó‰∏≤
                         mainDll = dllFiles.FirstOrDefault(f => Path.GetFileNameWithoutExtension(f).IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0);
                     }
                 }
@@ -289,7 +334,10 @@ namespace Ite2InstallTool
                     return ver.FileVersion;
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"GetDirectoryMainDllVersion failed for path '{path}': {ex.Message}");
+            }
             return string.Empty;
         }
     }

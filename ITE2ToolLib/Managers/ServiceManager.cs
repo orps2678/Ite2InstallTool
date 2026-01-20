@@ -5,9 +5,9 @@ using System.IO;
 using System.Linq;
 using System.Management;
 using System.ServiceProcess;
-using Ite2InstallTool;
+using ITE2ToolLib.Models;
 
-namespace Ite2InstallTool
+namespace ITE2ToolLib.Managers
 {
     public class ServiceManager
     {
@@ -38,7 +38,10 @@ namespace Ite2InstallTool
                                 version = verInfo.FileVersion;
                                 lastWrite = File.GetLastWriteTime(path);
                             }
-                            catch { }
+                            catch (Exception ex)
+                            {
+                                Debug.WriteLine($"Failed to get version info for {path}: {ex.Message}");
+                            }
                         }
                         list.Add(new ServiceInfo
                         {
@@ -52,20 +55,31 @@ namespace Ite2InstallTool
                     }
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"LoadIte2Services failed: {ex.Message}");
+            }
             return list;
         }
 
-        public bool StartService(string serviceName)
+        public bool StartService(string serviceName, int timeoutSeconds = 30)
         {
             try
             {
                 using (var controller = new ServiceController(serviceName))
                 {
                     if (controller.Status != ServiceControllerStatus.Running)
+                    {
                         controller.Start();
+                        controller.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(timeoutSeconds));
+                    }
                 }
                 return true;
+            }
+            catch (System.ServiceProcess.TimeoutException ex)
+            {
+                Debug.WriteLine($"StartService timeout: {serviceName} - {ex.Message}");
+                return false;
             }
             catch (Exception ex)
             {
@@ -74,16 +88,24 @@ namespace Ite2InstallTool
             }
         }
 
-        public bool StopService(string serviceName)
+        public bool StopService(string serviceName, int timeoutSeconds = 30)
         {
             try
             {
                 using (var controller = new ServiceController(serviceName))
                 {
                     if (controller.Status != ServiceControllerStatus.Stopped)
+                    {
                         controller.Stop();
+                        controller.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(timeoutSeconds));
+                    }
                 }
                 return true;
+            }
+            catch (System.ServiceProcess.TimeoutException ex)
+            {
+                Debug.WriteLine($"StopService timeout: {serviceName} - {ex.Message}");
+                return false;
             }
             catch (Exception ex)
             {
@@ -153,7 +175,9 @@ namespace Ite2InstallTool
                     wmiType = "Disabled";
                     break;
             }
-            using (var service = new ManagementObject($"Win32_Service.Name='{serviceName}'"))
+            // 轉義單引號以防止 WMI 查詢注入
+            string escapedName = serviceName.Replace("'", "\\'");
+            using (var service = new ManagementObject($"Win32_Service.Name='{escapedName}'"))
             {
                 var inParams = service.GetMethodParameters("ChangeStartMode");
                 inParams["StartMode"] = wmiType;
@@ -207,24 +231,33 @@ namespace Ite2InstallTool
         {
             try
             {
-                using (var searcher = new ManagementObjectSearcher($"SELECT * FROM Win32_Service WHERE Name='{serviceName}'"))
+                // 轉義單引號以防止 WMI 查詢注入
+                string escapedName = serviceName.Replace("'", "\\'");
+                using (var searcher = new ManagementObjectSearcher($"SELECT PathName FROM Win32_Service WHERE Name='{escapedName}'"))
+                using (var results = searcher.Get())
                 {
-                    foreach (ManagementObject obj in searcher.Get())
+                    // WMI 查詢 Name 是唯一鍵，最多只會有一筆結果
+                    var obj = results.Cast<ManagementObject>().FirstOrDefault();
+                    if (obj == null) return string.Empty;
+
+                    using (obj)
                     {
                         var path = obj["PathName"]?.ToString();
-                        if (!string.IsNullOrEmpty(path))
+                        if (string.IsNullOrEmpty(path)) return string.Empty;
+
+                        int exeIndex = path.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+                        if (exeIndex > 0)
                         {
-                            int exeIndex = path.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
-                            if (exeIndex > 0)
-                            {
-                                return path.Substring(0, exeIndex + 4).Trim('"');
-                            }
-                            return path.Trim('"');
+                            return path.Substring(0, exeIndex + 4).Trim('"');
                         }
+                        return path.Trim('"');
                     }
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"GetServiceExecutablePath failed for {serviceName}: {ex.Message}");
+            }
             return string.Empty;
         }
 
@@ -232,15 +265,25 @@ namespace Ite2InstallTool
         {
             try
             {
-                using (var searcher = new ManagementObjectSearcher($"SELECT StartMode FROM Win32_Service WHERE Name='{serviceName}'"))
+                // 轉義單引號以防止 WMI 查詢注入
+                string escapedName = serviceName.Replace("'", "\\'");
+                using (var searcher = new ManagementObjectSearcher($"SELECT StartMode FROM Win32_Service WHERE Name='{escapedName}'"))
+                using (var results = searcher.Get())
                 {
-                    foreach (ManagementObject obj in searcher.Get())
+                    // WMI 查詢 Name 是唯一鍵，最多只會有一筆結果
+                    var obj = results.Cast<ManagementObject>().FirstOrDefault();
+                    if (obj == null) return string.Empty;
+
+                    using (obj)
                     {
-                        return obj["StartMode"]?.ToString();
+                        return obj["StartMode"]?.ToString() ?? string.Empty;
                     }
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"GetServiceStartType failed for {serviceName}: {ex.Message}");
+            }
             return string.Empty;
         }
 

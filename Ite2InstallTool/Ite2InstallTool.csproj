@@ -244,12 +244,15 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="DataModels.cs" />
+    <ProjectReference Include="..\ITE2ToolLib\ITE2ToolLib.csproj">
+      <Project>{25C76B05-DB80-4C5C-AD24-1CE95CF62BC0}</Project>
+      <Name>ITE2ToolLib</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
     <Compile Include="DllListDialog.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="FirewallManager.cs" />
-    <Compile Include="IISManager.cs" />
     <Compile Include="MainForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -258,7 +261,6 @@
     </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="ServiceManager.cs" />
     <EmbeddedResource Include="MainForm.resx">
       <DependentUpon>MainForm.cs</DependentUpon>
     </EmbeddedResource>

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Windows.Forms;
+using ITE2ToolLib.Models;
 
 namespace Ite2InstallTool
 {
@@ -31,13 +32,13 @@ namespace Ite2InstallTool
             // btnExport
             this.btnExport.Location = new System.Drawing.Point(20, 440);
             this.btnExport.Size = new System.Drawing.Size(200, 40);
-            this.btnExport.Text = "¶×¥XDLL/EXE²M³æ";
+            this.btnExport.Text = "ï¿½×¥XDLL/EXEï¿½Mï¿½ï¿½";
             this.btnExport.Click += new EventHandler(this.btnExport_Click);
             // DllListDialog
             this.ClientSize = new System.Drawing.Size(950, 500);
             this.Controls.Add(this.gridView);
             this.Controls.Add(this.btnExport);
-            this.Text = "DLL/EXE ²M³æ";
+            this.Text = "DLL/EXE ï¿½Mï¿½ï¿½";
             this.ResumeLayout(false);
         }
 
@@ -59,18 +60,18 @@ namespace Ite2InstallTool
                                     sw.WriteLine($"{item.FileName},{item.Version},{item.ReleaseDate:yyyy-MM-dd HH:mm:ss},{item.FilePath}");
                                 }
                             }
-                            MessageBox.Show("¶×¥X§¹¦¨");
+                            MessageBox.Show("ï¿½×¥Xï¿½ï¿½ï¿½ï¿½");
                         }
                         catch (Exception ex)
                         {
-                            MessageBox.Show("¶×¥X¥¢±Ñ: " + ex.Message);
+                            MessageBox.Show("ï¿½×¥Xï¿½ï¿½ï¿½ï¿½: " + ex.Message);
                         }
                     }
                 }
             }
             else
             {
-                MessageBox.Show("¨S¦³¥i¶×¥Xªº DLL/EXE ²M³æ");
+                MessageBox.Show("ï¿½Sï¿½ï¿½ï¿½iï¿½×¥Xï¿½ï¿½ DLL/EXE ï¿½Mï¿½ï¿½");
             }
         }
     }

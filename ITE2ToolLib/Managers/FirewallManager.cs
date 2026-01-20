@@ -5,10 +5,9 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Xml;
+using ITE2ToolLib.Models;
 
-using Ite2InstallTool;
-
-namespace Ite2InstallTool
+namespace ITE2ToolLib.Managers
 {
     public class FirewallManager
     {
@@ -17,9 +16,12 @@ namespace Ite2InstallTool
             var list = new List<FirewallRuleInfo>();
             try
             {
-                // �H PowerShell ���o�����ݩʡ]�t��}/�s����/����/��t�P�C�^�A�óB�z�i�઺�ŭ�
-                var psCommand = @"-NoProfile -ExecutionPolicy Bypass -Command ""$rules = Get-NetFirewallRule; $out = foreach($r in $rules){ $pf = Get-NetFirewallPortFilter -AssociatedNetFirewallRule $r -ErrorAction SilentlyContinue; $af = Get-NetFirewallAddressFilter -AssociatedNetFirewallRule $r -ErrorAction SilentlyContinue; $la = if ($af -and $af.LocalAddress) { ($af.LocalAddress -join ';') } else { '' }; $ra = if ($af -and $af.RemoteAddress) { ($af.RemoteAddress -join ';') } else { '' }; $lp = if ($pf -and $pf.LocalPort) { ($pf.LocalPort -join ';') } else { '' }; $rp = if ($pf -and $pf.RemotePort) { ($pf.RemotePort -join ';') } else { '' }; $proto = if ($pf -and $pf.Protocol) { $pf.Protocol } else { '' }; [PSCustomObject]@{ Name=$r.Name; Description=$r.Description; Enabled=$r.Enabled; Direction=$r.Direction; Action=$r.Action; Profile=$r.Profile; Group=$r.Group; Service=$r.Service; Program=$r.Program; InterfaceType=$r.InterfaceType; EdgeTraversal=$r.EdgeTraversalPolicy; LocalAddress=$la; RemoteAddress=$ra; LocalPort=$lp; RemotePort=$rp; Protocol=$proto } }; $out | ConvertTo-Json -Compress""";
-                
+                // 優化版：使用批次查詢 + Hashtable lookup，從 O(n) 次查詢降為 3 次查詢
+                // 原本每條規則都要單獨查詢 PortFilter 和 AddressFilter，294 條規則要 600+ 次查詢（約 2-3 分鐘）
+                // 優化後只需 3 次批次查詢 + 記憶體中 lookup（約 5-10 秒）
+                // 加入 [Console]::OutputEncoding 確保輸出為 UTF-8
+                var psCommand = @"-NoProfile -ExecutionPolicy Bypass -Command ""[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $rules = Get-NetFirewallRule; $pfs = @{}; Get-NetFirewallPortFilter -All | ForEach-Object { $pfs[$_.InstanceID] = $_ }; $afs = @{}; Get-NetFirewallAddressFilter -All | ForEach-Object { $afs[$_.InstanceID] = $_ }; $out = foreach($r in $rules) { $pf = $pfs[$r.Name]; $af = $afs[$r.Name]; $la = if ($af -and $af.LocalAddress) { ($af.LocalAddress -join ';') } else { '' }; $ra = if ($af -and $af.RemoteAddress) { ($af.RemoteAddress -join ';') } else { '' }; $lp = if ($pf -and $pf.LocalPort) { ($pf.LocalPort -join ';') } else { '' }; $rp = if ($pf -and $pf.RemotePort) { ($pf.RemotePort -join ';') } else { '' }; $proto = if ($pf -and $pf.Protocol) { $pf.Protocol } else { '' }; [PSCustomObject]@{ Name=$r.Name; Description=$r.Description; Enabled=$r.Enabled; Direction=$r.Direction; Action=$r.Action; Profile=$r.Profile; Group=$r.Group; Service=$r.Service; Program=$r.Program; InterfaceType=$r.InterfaceType; EdgeTraversal=$r.EdgeTraversalPolicy; LocalAddress=$la; RemoteAddress=$ra; LocalPort=$lp; RemotePort=$rp; Protocol=$proto } }; $out | ConvertTo-Json -Compress""";
+
                 var psi = new ProcessStartInfo("powershell.exe", psCommand)
                 {
                     RedirectStandardOutput = true,
@@ -33,9 +35,16 @@ namespace Ite2InstallTool
                     string json = proc.StandardOutput.ReadToEnd();
                     string err = proc.StandardError.ReadToEnd();
                     proc.WaitForExit();
+
+                    // 檢查 PowerShell 退出碼
+                    if (proc.ExitCode != 0)
+                    {
+                        Debug.WriteLine($"PowerShell exited with code {proc.ExitCode}: {err}");
+                    }
+
                     if (!string.IsNullOrWhiteSpace(json))
                     {
-                        // PowerShell �Y�u�^�ǳ�@����AJSON �|�O { }�A�ݯS�O�B�z
+                        // PowerShell 若只回傳單一物件，JSON 會是 { }，需特別處理
                         if (json.TrimStart().StartsWith("{"))
                         {
                             var one = Newtonsoft.Json.JsonConvert.DeserializeObject<dynamic>(json);
@@ -211,7 +220,11 @@ namespace Ite2InstallTool
             return null;
         }
 
-        public List<FirewallRuleInfo> GetFirewallRulesFromBackup(string fileName)
+        /// <summary>
+        /// 從舊版 Windows 防火牆備份檔 (.wfw XML 格式) 載入規則。
+        /// 注意：新版備份使用 .fwbak (CSV 格式)，請使用 LoadFirewallRulesFromCsv 方法。
+        /// </summary>
+        public List<FirewallRuleInfo> LoadFirewallRulesFromWfw(string fileName)
         {
             var list = new List<FirewallRuleInfo>();
             try
@@ -219,22 +232,35 @@ namespace Ite2InstallTool
                 var doc = new XmlDocument();
                 doc.Load(fileName);
                 var nodes = doc.SelectNodes("//Rule");
+                if (nodes == null) return list;
+
                 foreach (XmlNode node in nodes)
                 {
-                    var rule = new FirewallRuleInfo();
-                    rule.Name = node["Name"]?.InnerText;
-                    rule.Direction = node["Direction"]?.InnerText;
-                    rule.Action = node["Action"]?.InnerText;
-                    rule.Profile = node["Profiles"]?.InnerText;
-                    rule.LocalPort = node["LocalPort"]?.InnerText;
-                    rule.RemotePort = node["RemotePort"]?.InnerText;
-                    rule.Protocol = node["Protocol"]?.InnerText;
+                    var rule = new FirewallRuleInfo
+                    {
+                        Name = node["Name"]?.InnerText,
+                        Direction = node["Direction"]?.InnerText,
+                        Action = node["Action"]?.InnerText,
+                        Profile = node["Profiles"]?.InnerText,
+                        LocalPort = node["LocalPort"]?.InnerText,
+                        RemotePort = node["RemotePort"]?.InnerText,
+                        Protocol = node["Protocol"]?.InnerText
+                    };
                     list.Add(rule);
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"LoadFirewallRulesFromWfw failed for '{fileName}': {ex.Message}");
+            }
             return list;
         }
+
+        // 比較結果常數
+        public const string CompareResultNew = "新增";
+        public const string CompareResultDifferent = "不同";
+        public const string CompareResultSame = "相同";
+        public const string CompareResultExtra = "多餘";
 
         public List<FirewallRuleInfo> CompareFirewallRules(List<FirewallRuleInfo> current, List<FirewallRuleInfo> backup)
         {
@@ -244,19 +270,19 @@ namespace Ite2InstallTool
                 var match = current.FirstOrDefault(c => c.Name == b.Name);
                 if (match == null)
                 {
-                    b.CompareResult = "�s�W";
+                    b.CompareResult = CompareResultNew;
                     b.Apply = true;
                     result.Add(b);
                 }
                 else if (!IsRuleEqual(b, match))
                 {
-                    b.CompareResult = "���P";
+                    b.CompareResult = CompareResultDifferent;
                     b.Apply = true;
                     result.Add(b);
                 }
                 else
                 {
-                    b.CompareResult = "�ۦP";
+                    b.CompareResult = CompareResultSame;
                     b.Apply = false;
                     result.Add(b);
                 }
@@ -265,7 +291,7 @@ namespace Ite2InstallTool
             {
                 if (!backup.Any(b => b.Name == c.Name))
                 {
-                    c.CompareResult = "�h�l";
+                    c.CompareResult = CompareResultExtra;
                     c.Apply = false;
                     result.Add(c);
                 }
