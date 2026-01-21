@@ -8,11 +8,12 @@ using ITE2ToolLib.Models;
 
 namespace ITE2ToolLib.Managers
 {
-    public class IISManager
+    public class IisManager
     {
-        public List<IISInfo> LoadIISInfo()
+        // 實例方法：因為這些方法通常需要保持狀態或作為服務注入
+        public List<IisInfo> LoadIisInfo()
         {
-            var list = new List<IISInfo>();
+            var list = new List<IisInfo>();
             try
             {
                 using (var mgr = new ServerManager())
@@ -24,7 +25,7 @@ namespace ITE2ToolLib.Managers
                         var rootApp = site.Applications.FirstOrDefault(a => a.Path == "/");
                         string sitePath = rootApp?.VirtualDirectories.FirstOrDefault()?.PhysicalPath;
                         string siteVersion = GetDirectoryMainDllVersion(sitePath, site.Name);
-                        list.Add(new IISInfo
+                        list.Add(new IisInfo
                         {
                             Type = "Site",
                             Name = site.Name,
@@ -39,7 +40,7 @@ namespace ITE2ToolLib.Managers
                             if (app.Path == "/") continue;
                             string appPath = app.VirtualDirectories.FirstOrDefault()?.PhysicalPath;
                             string appVersion = GetDirectoryMainDllVersion(appPath, app.ApplicationPoolName ?? app.Path.TrimStart('/'));
-                            list.Add(new IISInfo
+                            list.Add(new IisInfo
                             {
                                 Type = "App",
                                 Name = site.Name + app.Path,
@@ -53,7 +54,7 @@ namespace ITE2ToolLib.Managers
                     }
                     foreach (var pool in mgr.ApplicationPools)
                     {
-                        list.Add(new IISInfo
+                        list.Add(new IisInfo
                         {
                             Type = "AppPool",
                             Name = pool.Name,
@@ -68,15 +69,15 @@ namespace ITE2ToolLib.Managers
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"LoadIISInfo failed: {ex.Message}");
-                list.Add(new IISInfo { Type = "Error", Name = "IIS 未安裝或無法連接", Status = ex.Message, Binding = "-", AppPool = "-", PhysicalPath = "-", Version = "-" });
+                Debug.WriteLine($"LoadIisInfo failed: {ex.Message}");
+                list.Add(new IisInfo { Type = "Error", Name = "IIS 未安裝或無法連接", Status = ex.Message, Binding = "-", AppPool = "-", PhysicalPath = "-", Version = "-" });
             }
             return list;
         }
 
-        public List<IISInfo> LoadSitesInfo()
+        public List<IisInfo> LoadSitesInfo()
         {
-            var list = new List<IISInfo>();
+            var list = new List<IisInfo>();
             try
             {
                 using (var mgr = new ServerManager())
@@ -88,7 +89,7 @@ namespace ITE2ToolLib.Managers
                         var rootApp = site.Applications.FirstOrDefault(a => a.Path == "/");
                         string sitePath = rootApp?.VirtualDirectories.FirstOrDefault()?.PhysicalPath;
                         string siteVersion = GetDirectoryMainDllVersion(sitePath, site.Name);
-                        list.Add(new IISInfo
+                        list.Add(new IisInfo
                         {
                             Type = "Site",
                             Name = site.Name,
@@ -103,7 +104,7 @@ namespace ITE2ToolLib.Managers
                             if (app.Path == "/") continue;
                             string appPath = app.VirtualDirectories.FirstOrDefault()?.PhysicalPath;
                             string appVersion = GetDirectoryMainDllVersion(appPath, app.ApplicationPoolName ?? app.Path.TrimStart('/'));
-                            list.Add(new IISInfo
+                            list.Add(new IisInfo
                             {
                                 Type = "App",
                                 Name = site.Name + app.Path,
@@ -120,21 +121,21 @@ namespace ITE2ToolLib.Managers
             catch (Exception ex)
             {
                 Debug.WriteLine($"LoadSitesInfo failed: {ex.Message}");
-                list.Add(new IISInfo { Type = "Error", Name = "IIS 未安裝或無法連接", Status = ex.Message, Binding = "-", AppPool = "-", PhysicalPath = "-", Version = "-" });
+                list.Add(new IisInfo { Type = "Error", Name = "IIS 未安裝或無法連接", Status = ex.Message, Binding = "-", AppPool = "-", PhysicalPath = "-", Version = "-" });
             }
             return list;
         }
 
-        public List<IISInfo> LoadAppPoolsInfo()
+        public List<IisInfo> LoadAppPoolsInfo()
         {
-            var list = new List<IISInfo>();
+            var list = new List<IisInfo>();
             try
             {
                 using (var mgr = new ServerManager())
                 {
                     foreach (var pool in mgr.ApplicationPools)
                     {
-                        list.Add(new IISInfo
+                        list.Add(new IisInfo
                         {
                             Type = "AppPool",
                             Name = pool.Name,
@@ -150,12 +151,12 @@ namespace ITE2ToolLib.Managers
             catch (Exception ex)
             {
                 Debug.WriteLine($"LoadAppPoolsInfo failed: {ex.Message}");
-                list.Add(new IISInfo { Type = "Error", Name = "IIS 未安裝或無法連接", Status = ex.Message, Binding = "-", AppPool = "-", PhysicalPath = "-", Version = "-" });
+                list.Add(new IisInfo { Type = "Error", Name = "IIS 未安裝或無法連接", Status = ex.Message, Binding = "-", AppPool = "-", PhysicalPath = "-", Version = "-" });
             }
             return list;
         }
 
-        public void StartSite(string siteName)
+        public static void StartSite(string siteName)
         {
             using (var mgr = new ServerManager())
             {
@@ -165,7 +166,7 @@ namespace ITE2ToolLib.Managers
             }
         }
 
-        public void StopSite(string siteName)
+        public static void StopSite(string siteName)
         {
             using (var mgr = new ServerManager())
             {
@@ -175,7 +176,7 @@ namespace ITE2ToolLib.Managers
             }
         }
 
-        public bool RestartSite(string siteName, int maxRetry = 10, int retryIntervalMs = 1000)
+        public static bool RestartSite(string siteName, int maxRetry = 10, int retryIntervalMs = 1000)
         {
             try
             {
@@ -199,7 +200,7 @@ namespace ITE2ToolLib.Managers
             }
         }
 
-        private void StopSiteAndWait(Site site, string siteName, int timeoutSeconds = 30)
+        private static void StopSiteAndWait(Site site, string siteName, int timeoutSeconds = 30)
         {
             if (site.State == ObjectState.Stopped)
                 return;
@@ -212,7 +213,7 @@ namespace ITE2ToolLib.Managers
             }
         }
 
-        private bool TryStartSiteWithRetry(Site site, string siteName, int maxRetry, int retryIntervalMs)
+        private static bool TryStartSiteWithRetry(Site site, string siteName, int maxRetry, int retryIntervalMs)
         {
             for (int retry = 0; retry < maxRetry; retry++)
             {
@@ -226,7 +227,7 @@ namespace ITE2ToolLib.Managers
             return false;
         }
 
-        private bool TryStartSiteOnce(Site site, string siteName, int retryCount)
+        private static bool TryStartSiteOnce(Site site, string siteName, int retryCount)
         {
             try
             {
@@ -243,7 +244,7 @@ namespace ITE2ToolLib.Managers
             }
         }
 
-        private bool WaitForSiteState(Site site, ObjectState targetState, int timeoutSeconds)
+        private static bool WaitForSiteState(Site site, ObjectState targetState, int timeoutSeconds)
         {
             for (int waited = 0; waited < timeoutSeconds && site.State != targetState; waited++)
             {
@@ -252,7 +253,7 @@ namespace ITE2ToolLib.Managers
             return site.State == targetState;
         }
 
-        public void StartAppPool(string poolName)
+        public static void StartAppPool(string poolName)
         {
             using (var mgr = new ServerManager())
             {
@@ -262,7 +263,7 @@ namespace ITE2ToolLib.Managers
             }
         }
 
-        public void StopAppPool(string poolName)
+        public static void StopAppPool(string poolName)
         {
             using (var mgr = new ServerManager())
             {
@@ -272,7 +273,7 @@ namespace ITE2ToolLib.Managers
             }
         }
 
-        public void BackupIISFolders(List<IISInfo> items, string backupRoot)
+        public void BackupIISFolders(List<IisInfo> items, string backupRoot)
         {
             foreach (var item in items)
             {
@@ -306,7 +307,7 @@ namespace ITE2ToolLib.Managers
             }
         }
 
-        private string GetDirectoryMainDllVersion(string path, string name = null)
+        private static string GetDirectoryMainDllVersion(string path, string name = null)
         {
             if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
                 return string.Empty;

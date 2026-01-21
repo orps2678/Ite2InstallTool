@@ -10,7 +10,7 @@ namespace Ite2InstallTool
     {
         private DataGridView gridView;
         private Button btnExport;
-        private List<DllInfo> dllList;
+        private readonly List<DllInfo> dllList;
 
         public DllListDialog(List<DllInfo> dlls)
         {

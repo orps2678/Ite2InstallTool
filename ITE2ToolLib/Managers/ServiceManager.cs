@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Management;
 using System.ServiceProcess;
+using System.Xml.Schema;
 using ITE2ToolLib.Models;
 
 namespace ITE2ToolLib.Managers
@@ -13,23 +14,22 @@ namespace ITE2ToolLib.Managers
     {
         public List<ServiceInfo> LoadIte2Services()
         {
-            var list = new List<ServiceInfo>();
             try
             {
-                ServiceController[] services = ServiceController.GetServices();
-                foreach (var svc in services)
-                {
-                    if (svc.ServiceName.StartsWith("ite2", StringComparison.OrdinalIgnoreCase)
-                        ||
-                        svc.DisplayName.StartsWith("ite2", StringComparison.OrdinalIgnoreCase)
-                        ||
-                        svc.ServiceName.StartsWith("mailSender", StringComparison.OrdinalIgnoreCase)
-                        )
+                // 1. 取得所有服務並轉為 LINQ 查詢 (Cast 是因為舊版的 ServiceController 不直接支援 LINQ)
+                return ServiceController.GetServices()
+                    .Where(svc => 
+                        svc.ServiceName.StartsWith("ite2", StringComparison.OrdinalIgnoreCase) ||
+                        svc.DisplayName.StartsWith("ite2", StringComparison.OrdinalIgnoreCase) ||
+                        svc.ServiceName.StartsWith("mailSender", StringComparison.OrdinalIgnoreCase))
+                    .Select(svc => 
                     {
+                        // 2. 加工：在這裡執行原本迴圈內的邏輯
                         string path = GetServiceExecutablePath(svc.ServiceName);
                         ServiceStartType startType = ParseServiceStartType(GetServiceStartType(svc.ServiceName));
                         string version = string.Empty;
                         DateTime? lastWrite = null;
+
                         if (!string.IsNullOrEmpty(path) && File.Exists(path))
                         {
                             try
@@ -43,7 +43,9 @@ namespace ITE2ToolLib.Managers
                                 Debug.WriteLine($"Failed to get version info for {path}: {ex.Message}");
                             }
                         }
-                        list.Add(new ServiceInfo
+
+                        // 3. 輸出：建立新的 ServiceInfo 物件
+                        return new ServiceInfo
                         {
                             ServiceName = svc.ServiceName,
                             Status = svc.Status.ToString(),
@@ -51,18 +53,18 @@ namespace ITE2ToolLib.Managers
                             StartType = startType,
                             Version = version,
                             LastWriteTime = lastWrite
-                        });
-                    }
-                }
+                        };
+                    })
+                    .ToList(); // 4. 最後結合成 List
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"LoadIte2Services failed: {ex.Message}");
+                return new List<ServiceInfo>();
             }
-            return list;
         }
 
-        public bool StartService(string serviceName, int timeoutSeconds = 30)
+        public static bool StartService(string serviceName, int timeoutSeconds = 30)
         {
             try
             {
@@ -88,7 +90,7 @@ namespace ITE2ToolLib.Managers
             }
         }
 
-        public bool StopService(string serviceName, int timeoutSeconds = 30)
+        public static bool StopService(string serviceName, int timeoutSeconds = 30)
         {
             try
             {
@@ -114,7 +116,7 @@ namespace ITE2ToolLib.Managers
             }
         }
 
-        public bool RestartService(string serviceName, int maxRetry = 10, int retryIntervalMs = 1000)
+        public static bool RestartService(string serviceName, int maxRetry = 10, int retryIntervalMs = 1000)
         {
             try
             {
@@ -160,7 +162,7 @@ namespace ITE2ToolLib.Managers
             return false;
         }
 
-        public void SetServiceStartType(string serviceName, ServiceStartType startType)
+        public static void SetServiceStartType(string serviceName, ServiceStartType startType)
         {
             string wmiType = "Manual";
             switch (startType)
@@ -227,7 +229,7 @@ namespace ITE2ToolLib.Managers
             }
         }
 
-        private string GetServiceExecutablePath(string serviceName)
+        private static string GetServiceExecutablePath(string serviceName)
         {
             try
             {
@@ -261,7 +263,7 @@ namespace ITE2ToolLib.Managers
             return string.Empty;
         }
 
-        private string GetServiceStartType(string serviceName)
+        private static string GetServiceStartType(string serviceName)
         {
             try
             {
@@ -287,7 +289,7 @@ namespace ITE2ToolLib.Managers
             return string.Empty;
         }
 
-        private ServiceStartType ParseServiceStartType(string startType)
+        private static ServiceStartType ParseServiceStartType(string startType)
         {
             if (string.Equals(startType, "Auto", StringComparison.OrdinalIgnoreCase) || string.Equals(startType, "Automatic", StringComparison.OrdinalIgnoreCase))
                 return ServiceStartType.Auto;

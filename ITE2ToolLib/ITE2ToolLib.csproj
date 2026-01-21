@@ -56,13 +56,15 @@
     <!-- Models -->
     <Compile Include="Models\DllInfo.cs" />
     <Compile Include="Models\FirewallRuleInfo.cs" />
-    <Compile Include="Models\IISInfo.cs" />
+    <Compile Include="Models\IisInfo.cs" />
     <Compile Include="Models\ServiceInfo.cs" />
     <Compile Include="Models\ServiceStartType.cs" />
     <!-- Managers -->
     <Compile Include="Managers\FirewallManager.cs" />
     <Compile Include="Managers\IISManager.cs" />
     <Compile Include="Managers\ServiceManager.cs" />
+    <!-- Utilities -->
+    <Compile Include="SortableBindingList.cs" />
     <!-- Properties -->
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>

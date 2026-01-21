@@ -1,6 +1,6 @@
 namespace ITE2ToolLib.Models
 {
-    public class IISInfo
+    public class IisInfo
     {
         public string Type { get; set; }
         public string Name { get; set; }

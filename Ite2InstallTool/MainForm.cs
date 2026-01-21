@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Windows.Forms;
 
+using ITE2ToolLib;
 using ITE2ToolLib.Managers;
 using ITE2ToolLib.Models;
 
@@ -18,9 +19,10 @@ namespace Ite2InstallTool
         private const string ServiceActionBackup = "backup";
         private const string ServiceActionExplorer = "explorer";
         private const string FolderBrowserDialogDescription = "請選擇備份目的資料夾";
+        private const string DefaultDeployFolderName = "Deploy";
 
         private readonly ServiceManager _serviceManager = new ServiceManager();
-        private readonly IISManager _iisManager = new IISManager();
+        private readonly IisManager _iisManager = new IisManager();
         private readonly FirewallManager _firewallManager = new FirewallManager();
 
         private readonly ContextMenuStrip serviceContextMenu;
@@ -76,7 +78,7 @@ namespace Ite2InstallTool
             SetPlaceholder(txtFolderPath, "在此貼上或輸入資料夾路徑...");
         }
 
-        private void SetPlaceholder(TextBox textBox, string placeholder)
+        private static void SetPlaceholder(TextBox textBox, string placeholder)
         {
             textBox.Text = placeholder;
             textBox.ForeColor = System.Drawing.Color.Gray;
@@ -101,7 +103,7 @@ namespace Ite2InstallTool
         private void LoadServiceListToGrid()
         {
             var list = _serviceManager.LoadIte2Services();
-            dataGridViewService.DataSource = list;
+            dataGridViewService.DataSource = new SortableBindingList<ServiceInfo>(list);
             if (list.Count > 0)
             {
                 dataGridViewService.ClearSelection();
@@ -227,37 +229,8 @@ namespace Ite2InstallTool
             ShowLoading();
             try
             {
-                var list = await System.Threading.Tasks.Task.Run(() =>
-                {
-                    var result = new List<DllInfo>();
-                    foreach (var folderPath in folderPaths)
-                    {
-                        if (!Directory.Exists(folderPath)) continue;
-                        try
-                        {
-                            var files = Directory.GetFiles(folderPath, "*.dll", SearchOption.AllDirectories);
-                            foreach (var file in files)
-                            {
-                                try
-                                {
-                                    var versionInfo = FileVersionInfo.GetVersionInfo(file);
-                                    var info = new DllInfo
-                                    {
-                                        FileName = Path.GetFileName(file),
-                                        Version = versionInfo.FileVersion,
-                                        ReleaseDate = File.GetLastWriteTime(file),
-                                        FilePath = file
-                                    };
-                                    result.Add(info);
-                                }
-                                catch { } // 忽略無法讀取的檔案
-                            }
-                        }
-                        catch { } // 忽略無法存取的資料夾
-                    }
-                    return result;
-                });
-                dataGridView1.DataSource = list;
+                var list = await System.Threading.Tasks.Task.Run(() => CollectDllInfoFromFolders(folderPaths));
+                dataGridView1.DataSource = new SortableBindingList<DllInfo>(list);
             }
             finally
             {
@@ -265,9 +238,57 @@ namespace Ite2InstallTool
             }
         }
 
+        private static List<DllInfo> CollectDllInfoFromFolders(List<string> folderPaths)
+        {
+            return folderPaths
+                .Where(Directory.Exists)
+                .SelectMany(GetDllFilesFromFolder)
+                .Select(TryGetDllInfo)
+                .Where(info => info != null)
+                .ToList();
+        }
+
+        private static IEnumerable<string> GetDllFilesFromFolder(string folderPath)
+        {
+            try
+            {
+                return Directory.GetFiles(folderPath, "*.dll", SearchOption.AllDirectories);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // 忽略沒有存取權限的資料夾，繼續處理其他資料夾
+                return Enumerable.Empty<string>();
+            }
+        }
+
+        private static DllInfo TryGetDllInfo(string filePath)
+        {
+            try
+            {
+                var versionInfo = FileVersionInfo.GetVersionInfo(filePath);
+                return new DllInfo
+                {
+                    FileName = Path.GetFileName(filePath),
+                    Version = versionInfo.FileVersion,
+                    ReleaseDate = File.GetLastWriteTime(filePath),
+                    FilePath = filePath
+                };
+            }
+            catch (IOException)
+            {
+                // 忽略無法讀取的檔案（可能被鎖定或正在使用中）
+                return null;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // 忽略沒有讀取權限的檔案
+                return null;
+            }
+        }
+
         private void btnExport_Click(object sender, EventArgs e)
         {
-            if (dataGridView1.DataSource is List<DllInfo> list && list.Count > 0)
+            if (dataGridView1.DataSource is IList<DllInfo> list && list.Count > 0)
             {
                 using (var sfd = new SaveFileDialog { Filter = "CSV files (*.csv)|*.csv" })
                 {
@@ -319,23 +340,15 @@ namespace Ite2InstallTool
 
         private static List<(string file, string baseFolder)> CollectConfigFiles(List<string> folders)
         {
-            var configFiles = new List<(string file, string baseFolder)>();
             var configExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".config", ".xml", ".json" };
 
-            foreach (var baseFolder in folders)
-            {
-                if (!Directory.Exists(baseFolder)) continue;
-
-                var files = Directory.GetFiles(baseFolder, "*.*", SearchOption.AllDirectories);
-                foreach (var file in files)
-                {
-                    if (configExtensions.Contains(Path.GetExtension(file)))
-                    {
-                        configFiles.Add((file, baseFolder));
-                    }
-                }
-            }
-            return configFiles;
+            return folders
+                .Where(baseFolder => Directory.Exists(baseFolder)) // 1.只挑選存在的目錄
+                .SelectMany(baseFolder =>
+                    Directory.GetFiles(baseFolder, "*.*", SearchOption.AllDirectories)
+                        .Where(file => configExtensions.Contains(Path.GetExtension(file))) // 2. 篩選副檔名
+                        .Select(file => (file, baseFolder)) // 3. 回傳檔案與基底資料夾
+                ).ToList();
         }
 
         private static void CreateConfigZip(string zipPath, List<(string file, string baseFolder)> configFiles)
@@ -373,14 +386,10 @@ namespace Ite2InstallTool
 
         private static string GetDeployFolder()
         {
-            string defaultPath = @"C:\Deploy";
-            if (Directory.Exists(defaultPath))
-                return defaultPath;
-
             foreach (var drive in DriveInfo.GetDrives())
             {
                 if (!drive.IsReady) continue;
-                string path = Path.Combine(drive.Name, "Deploy");
+                string path = Path.Combine(drive.Name, DefaultDeployFolderName);
                 if (Directory.Exists(path))
                     return path;
             }
@@ -428,31 +437,40 @@ namespace Ite2InstallTool
 
         private static void OpenServiceFolders(List<ServiceInfo> selected)
         {
-            foreach (var svc in selected)
+            // 使用 LINQ 的 Where 先把「有效且存在」的項目過濾出來
+            var validServices = selected.Where(svc => !string.IsNullOrWhiteSpace(svc.InstallPath) 
+                && File.Exists(svc.InstallPath));
+
+            // 過濾後的結果執行動作
+            foreach (var svc in validServices)
             {
-                if (!string.IsNullOrWhiteSpace(svc.InstallPath) && File.Exists(svc.InstallPath))
-                    Process.Start("explorer.exe", $"/select,\"{svc.InstallPath}\"");
+                Process.Start("explorer.exe", $"/select,\"{svc.InstallPath}\"");
             }
         }
 
         private void ExecuteServiceAction(List<ServiceInfo> selected, string action)
         {
+            // 1. 投影 (Select)：把所有選中的服務名稱拿出來
+            var servicesNames = selected.Select(svc => svc.ServiceName).ToList();
+
+            // 2. 批次處理集合 (AddRange)：一次性更新 Pending 列表
             pendingServiceNames.Clear();
-            foreach (var svc in selected)
+            pendingServiceNames.AddRange(servicesNames);
+
+            foreach (var name in servicesNames)
             {
                 switch (action)
                 {
                     case ServiceActionStart:
-                        _serviceManager.StartService(svc.ServiceName);
+                        ServiceManager.StartService(name);
                         break;
                     case "stop":
-                        _serviceManager.StopService(svc.ServiceName);
+                        ServiceManager.StopService(name);
                         break;
                     case ServiceActionRestart:
-                        _serviceManager.RestartService(svc.ServiceName);
+                        ServiceManager.RestartService(name);
                         break;
                 }
-                pendingServiceNames.Add(svc.ServiceName);
             }
             RefreshServiceListAndCheckPending();
         }
@@ -500,34 +518,43 @@ namespace Ite2InstallTool
         private void btnStartService_Click(object sender, EventArgs e)
         {
             var selected = GetSelectedServiceItems();
+            
+            // 1. 執行動作並記錄結果 (這一步最關鍵)
+            // 我們把「執行 StartService」的結果直接封裝成一個包含狀態的列表
+            var results = selected.Select(svc => new { 
+                Name = svc.ServiceName, 
+                IsStarted = ServiceManager.StartService(svc.ServiceName) 
+            }).ToList();
+
+            // 2. 利用 LINQ 的 Where 進行精準分類
             pendingServiceNames.Clear();
-            var failed = new List<string>();
-            foreach (var svc in selected)
-            {
-                if (_serviceManager.StartService(svc.ServiceName))
-                    pendingServiceNames.Add(svc.ServiceName);
-                else
-                    failed.Add(svc.ServiceName);
-            }
+            pendingServiceNames.AddRange(results.Where(r => r.IsStarted).Select(r => r.Name));
+            
+            var failed = results.Where(r => !r.IsStarted).Select(r => r.Name).ToList();
+
+            // 3. UI 更新與提示
             RefreshServiceListAndCheckPending();
-            if (failed.Count > 0)
+            
+            if (failed.Any())
                 MessageBox.Show("以下服務啟動失敗 (其餘已嘗試繼續):\n" + string.Join("\n", failed));
         }
-
         private void btnStopService_Click(object sender, EventArgs e)
         {
             var selected = GetSelectedServiceItems();
             pendingServiceNames.Clear();
-            var failed = new List<string>();
-            foreach (var svc in selected)
-            {
-                if (_serviceManager.StopService(svc.ServiceName))
-                    pendingServiceNames.Add(svc.ServiceName);
-                else
-                    failed.Add(svc.ServiceName);
-            }
+
+            // 1. 先執行動作，並將結果存成一個暫存列表（包含名稱與是否成功）
+            var results = selected.Select(svc => new { 
+                Name = svc.ServiceName, 
+                IsSuccess = ServiceManager.StopService(svc.ServiceName) 
+            }).ToList();
+
+            pendingServiceNames.AddRange(results.Where(r => r.IsSuccess).Select(r => r.Name));
+            var failed = results.Where(r => !r.IsSuccess).Select(r => r.Name).ToList();
+
             RefreshServiceListAndCheckPending();
-            if (failed.Count > 0)
+
+            if (failed.Any())
                 MessageBox.Show("以下服務停止失敗 (其餘已嘗試繼續):\n" + string.Join("\n", failed));
         }
 
@@ -535,21 +562,33 @@ namespace Ite2InstallTool
         {
             var selected = GetSelectedServiceItems();
             if (!(comboBoxStartType.SelectedItem is ServiceStartType newType)) return;
-            var failed = new List<string>();
-            foreach (var svc in selected)
+
+            // 使用 LINQ Select 搭配本地函數處理每個服務
+            var failed = selected
+                .Select(svc => TrySetStartType(svc.ServiceName, newType))
+                .Where(error => error != null)
+                .ToList();
+
+            LoadServiceListToGrid();
+
+            if (failed.Any())
+            {
+                MessageBox.Show("以下服務修改啟動類型失敗:\n" + string.Join("\n", failed));
+            }
+
+            // 本地函數：嘗試設定啟動類型，失敗時回傳錯誤訊息
+            string TrySetStartType(string serviceName, ServiceStartType startType)
             {
                 try
                 {
-                    _serviceManager.SetServiceStartType(svc.ServiceName, newType);
+                    ServiceManager.SetServiceStartType(serviceName, startType);
+                    return null;
                 }
                 catch (Exception ex)
                 {
-                    failed.Add(svc.ServiceName + ":" + ex.Message);
+                    return $"{serviceName}: {ex.Message}";
                 }
             }
-            LoadServiceListToGrid();
-            if (failed.Count > 0)
-                MessageBox.Show("以下服務修改啟動類型失敗:\n" + string.Join("\n", failed));
         }
 
         private List<ServiceInfo> GetSelectedServiceItems()
@@ -573,7 +612,7 @@ namespace Ite2InstallTool
             try
             {
                 var list = _iisManager.LoadSitesInfo();
-                dataGridViewIIS.DataSource = list;
+                dataGridViewIIS.DataSource = new SortableBindingList<IisInfo>(list);
             }
             catch (Exception ex)
             {
@@ -586,7 +625,7 @@ namespace Ite2InstallTool
             try
             {
                 var pools = _iisManager.LoadAppPoolsInfo();
-                dataGridViewAppPool.DataSource = pools;
+                dataGridViewAppPool.DataSource = new SortableBindingList<IisInfo>(pools);
             }
             catch (Exception ex)
             {
@@ -594,12 +633,12 @@ namespace Ite2InstallTool
             }
         }
 
-        private List<IISInfo> GetSelectedIISItems()
+        private List<IisInfo> GetSelectedIISItems()
         {
-            var result = new List<IISInfo>();
+            var result = new List<IisInfo>();
             foreach (DataGridViewRow row in dataGridViewIIS.SelectedRows)
             {
-                if (row.DataBoundItem is IISInfo info)
+                if (row.DataBoundItem is IisInfo info)
                     result.Add(info);
             }
             return result;
@@ -613,7 +652,7 @@ namespace Ite2InstallTool
             {
                 if (item.Type == "Site")
                 {
-                    _iisManager.StartSite(item.Name);
+                    IisManager.StartSite(item.Name);
                     pendingIISSiteNames.Add(item.Name);
                 }
             }
@@ -628,7 +667,7 @@ namespace Ite2InstallTool
             {
                 if (item.Type == "Site")
                 {
-                    _iisManager.StopSite(item.Name);
+                    IisManager.StopSite(item.Name);
                     pendingIISSiteNames.Add(item.Name);
                 }
             }
@@ -667,7 +706,7 @@ namespace Ite2InstallTool
             }
         }
 
-        private void BackupSelectedIISItems(List<IISInfo> selected)
+        private void BackupSelectedIISItems(List<IisInfo> selected)
         {
             using (var dialog = new FolderBrowserDialog())
             {
@@ -687,34 +726,49 @@ namespace Ite2InstallTool
             }
         }
 
-        private static void OpenIISFolders(List<IISInfo> selected)
+        private static void OpenIISFolders(List<IisInfo> selected)
         {
-            foreach (var item in selected)
+            var validFolders = selected.Where(item => !string.IsNullOrWhiteSpace(item.PhysicalPath) 
+                                           && Directory.Exists(item.PhysicalPath));
+
+            // 針對篩選後的結果執行開啟資料夾的動作
+            foreach (var item in validFolders)
             {
-                if (!string.IsNullOrWhiteSpace(item.PhysicalPath) && Directory.Exists(item.PhysicalPath))
-                    Process.Start("explorer.exe", item.PhysicalPath);
+                Process.Start("explorer.exe", item.PhysicalPath);
             }
         }
 
-        private void ExecuteIISSiteAction(List<IISInfo> selected, string action)
+        private void ExecuteIISSiteAction(List<IisInfo> selected, string action)
         {
+            // 1. 先找出所有類型為 "Site" 的項目
+            var siteNames = selected
+                .Where(x => x.Type == "Site")
+                .Select(x => x.Name)
+                .ToList();
+
+            if (!siteNames.Any()) return;
+
+            // 2. 使用 Select 提取 Name，並一次性加入 pending 列表 (簡化 Loop)
             pendingIISSiteNames.Clear();
-            foreach (var item in selected.Where(x => x.Type == "Site"))
+            pendingIISSiteNames.AddRange(siteNames);
+
+            // 3. 執行具體動作
+            foreach (var name in siteNames)
             {
                 switch (action)
                 {
                     case ServiceActionStart:
-                        _iisManager.StartSite(item.Name);
+                        IisManager.StartSite(name);
                         break;
                     case "stop":
-                        _iisManager.StopSite(item.Name);
+                        IisManager.StopSite(name);
                         break;
                     case ServiceActionRestart:
-                        _iisManager.RestartSite(item.Name);
+                        IisManager.RestartSite(name);
                         break;
                 }
-                pendingIISSiteNames.Add(item.Name);
             }
+
             RefreshIISListAndCheckPending();
         }
 
@@ -726,7 +780,7 @@ namespace Ite2InstallTool
             else
                 lastIISScrollIndex = null;
             var list = _iisManager.LoadSitesInfo();
-            dataGridViewIIS.DataSource = list;
+            dataGridViewIIS.DataSource = new SortableBindingList<IisInfo>(list);
             // 還原滾動條
             if (lastIISScrollIndex.HasValue && dataGridViewIIS.Rows.Count > lastIISScrollIndex.Value)
                 dataGridViewIIS.FirstDisplayedScrollingRowIndex = lastIISScrollIndex.Value;
@@ -743,7 +797,7 @@ namespace Ite2InstallTool
         {
             foreach (DataGridViewRow row in dataGridViewIIS.Rows)
             {
-                if (row.DataBoundItem is IISInfo info &&
+                if (row.DataBoundItem is IisInfo info &&
                     pendingIISSiteNames.Contains(info.Name) &&
                     info.Type == "Site" &&
                     info.Status != "Started" && info.Status != "Stopped")
@@ -759,12 +813,12 @@ namespace Ite2InstallTool
             RefreshIISListAndCheckPending();
         }
 
-        private List<IISInfo> GetSelectedAppPoolItems()
+        private List<IisInfo> GetSelectedAppPoolItems()
         {
-            var result = new List<IISInfo>();
+            var result = new List<IisInfo>();
             foreach (DataGridViewRow row in dataGridViewAppPool.SelectedRows)
             {
-                if (row.DataBoundItem is IISInfo info)
+                if (row.DataBoundItem is IisInfo info)
                     result.Add(info);
             }
             return result;
@@ -775,7 +829,7 @@ namespace Ite2InstallTool
             var selected = GetSelectedAppPoolItems();
             foreach (var item in selected)
             {
-                _iisManager.StartAppPool(item.Name);
+                IisManager.StartAppPool(item.Name);
             }
             btnAppPoolRefresh_Click(sender, e);
         }
@@ -785,7 +839,7 @@ namespace Ite2InstallTool
             var selected = GetSelectedAppPoolItems();
             foreach (var item in selected)
             {
-                _iisManager.StopAppPool(item.Name);
+                IisManager.StopAppPool(item.Name);
             }
             btnAppPoolRefresh_Click(sender, e);
         }
@@ -819,7 +873,7 @@ namespace Ite2InstallTool
 
         private void btnExportIISList_Click(object sender, EventArgs e)
         {
-            if (dataGridViewIIS.DataSource is List<IISInfo> list && list.Count > 0)
+            if (dataGridViewIIS.DataSource is IList<IisInfo> list && list.Count > 0)
             {
                 using (var sfd = new SaveFileDialog { Filter = "CSV files (*.csv)|*.csv" })
                 {
@@ -847,7 +901,7 @@ namespace Ite2InstallTool
         {
             var grid = sender as DataGridView;
             if (grid == null) return;
-            var info = grid.Rows[e.RowIndex].DataBoundItem as IISInfo;
+            var info = grid.Rows[e.RowIndex].DataBoundItem as IisInfo;
             if (info != null)
             {
                 if (string.Equals(info.Type, "AppPool", StringComparison.OrdinalIgnoreCase))
@@ -879,10 +933,10 @@ namespace Ite2InstallTool
                 MessageBox.Show("請選擇一個 Site 或 App 項目");
                 return;
             }
-            var info = dataGridViewIIS.SelectedRows[0].DataBoundItem as IISInfo;
+            var info = dataGridViewIIS.SelectedRows[0].DataBoundItem as IisInfo;
             if (info == null)
             {
-                MessageBox.Show("選取的資料無法解析為 IISInfo");
+                MessageBox.Show("選取的資料無法解析為 IisInfo");
                 return;
             }
             if (string.IsNullOrWhiteSpace(info.PhysicalPath))
@@ -958,8 +1012,8 @@ namespace Ite2InstallTool
                     ShowLoading();
                     var current = await System.Threading.Tasks.Task.Run(() => _firewallManager.GetCurrentFirewallRules());
                     var backup = await System.Threading.Tasks.Task.Run(() => _firewallManager.LoadFirewallRulesFromCsv(ofd.FileName));
-                    var compare = _firewallManager.CompareFirewallRules(current, backup);
-                    dataGridViewFirewall.DataSource = compare;
+                    var compare = FirewallManager.CompareFirewallRules(current, backup);
+                    dataGridViewFirewall.DataSource = new SortableBindingList<FirewallRuleInfo>(compare);
                 }
                 catch (Exception ex)
                 {
@@ -981,7 +1035,7 @@ namespace Ite2InstallTool
                 {
                     ShowLoading();
                     var rules = await System.Threading.Tasks.Task.Run(() => _firewallManager.GetCurrentFirewallRules());
-                    dataGridViewFirewall.DataSource = rules;
+                    dataGridViewFirewall.DataSource = new SortableBindingList<FirewallRuleInfo>(rules);
                 }
                 catch (Exception ex)
                 {
@@ -1001,7 +1055,7 @@ namespace Ite2InstallTool
 
         private void btnExportServiceList_Click(object sender, EventArgs e)
         {
-            if (dataGridViewService.DataSource is List<ServiceInfo> list && list.Count > 0)
+            if (dataGridViewService.DataSource is IList<ServiceInfo> list && list.Count > 0)
             {
                 var sfd = new SaveFileDialog { Filter = "CSV files (*.csv)|*.csv" };
                 if (sfd.ShowDialog() == DialogResult.OK)
@@ -1029,7 +1083,7 @@ namespace Ite2InstallTool
             {
                 ShowLoading();
                 var rules = await System.Threading.Tasks.Task.Run(() => _firewallManager.GetCurrentFirewallRules());
-                dataGridViewFirewall.DataSource = rules;
+                dataGridViewFirewall.DataSource = new SortableBindingList<FirewallRuleInfo>(rules);
             }
             catch (Exception ex)
             {
@@ -1043,11 +1097,11 @@ namespace Ite2InstallTool
 
         private void btnFirewallApply_Click(object sender, EventArgs e)
         {
-            if (dataGridViewFirewall.DataSource is List<FirewallRuleInfo> list)
+            if (dataGridViewFirewall.DataSource is IList<FirewallRuleInfo> list)
             {
-                var toApply = list.FindAll(x => x.Apply &&
+                var toApply = list.Where(x => x.Apply &&
                     (x.CompareResult == FirewallManager.CompareResultNew ||
-                     x.CompareResult == FirewallManager.CompareResultDifferent));
+                     x.CompareResult == FirewallManager.CompareResultDifferent)).ToList();
 
                 if (toApply.Count == 0)
                 {
