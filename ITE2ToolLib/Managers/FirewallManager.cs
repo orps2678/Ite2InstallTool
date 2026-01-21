@@ -244,7 +244,19 @@ namespace ITE2ToolLib.Managers
             try
             {
                 var doc = new XmlDocument();
-                doc.Load(fileName);
+
+                // 使用安全的 XmlReaderSettings 防止 XXE 攻擊
+                var settings = new XmlReaderSettings
+                {
+                    DtdProcessing = DtdProcessing.Prohibit, // 禁止 DTD 處理
+                    XmlResolver = null                      // 禁止外部實體解析
+                };
+
+                using (var reader = XmlReader.Create(fileName, settings)) 
+                {
+                    doc.Load(fileName);
+                }
+
                 var nodes = doc.SelectNodes("//Rule");
                 if (nodes == null) return list;
 

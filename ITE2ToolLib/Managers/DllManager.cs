@@ -8,12 +8,12 @@ using ITE2ToolLib.Models;
 
 namespace ITE2ToolLib.Managers
 {
-    public class DllManager
+    public static class DllManager
     {
         /// <summary>
         /// 從多個資料夾收集 DLL 檔案資訊
         /// </summary>
-        public List<DllInfo> CollectDllInfoFromFolders(List<string> folderPaths)
+        public static List<DllInfo> CollectDllInfoFromFolders(List<string> folderPaths)
         {
             return folderPaths
                 .Where(Directory.Exists)
@@ -26,7 +26,7 @@ namespace ITE2ToolLib.Managers
         /// <summary>
         /// 從單一資料夾收集 DLL 和 EXE 檔案資訊
         /// </summary>
-        public List<DllInfo> CollectDllAndExeInfoFromFolder(string folderPath)
+        public static List<DllInfo> CollectDllAndExeInfoFromFolder(string folderPath)
         {
             if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath))
                 return new List<DllInfo>();
@@ -48,7 +48,7 @@ namespace ITE2ToolLib.Managers
         /// <summary>
         /// 收集指定資料夾中的設定檔 (.config, .xml, .json)
         /// </summary>
-        public List<(string file, string baseFolder)> CollectConfigFiles(List<string> folders)
+        public static List<(string file, string baseFolder)> CollectConfigFiles(List<string> folders)
         {
             var configExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -67,7 +67,7 @@ namespace ITE2ToolLib.Managers
         /// <summary>
         /// 將設定檔打包成 ZIP
         /// </summary>
-        public void CreateConfigZip(string zipPath, List<(string file, string baseFolder)> configFiles)
+        public static void CreateConfigZip(string zipPath, List<(string file, string baseFolder)> configFiles)
         {
             if (File.Exists(zipPath))
                 File.Delete(zipPath);

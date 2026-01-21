@@ -10,7 +10,9 @@ namespace ITE2ToolLib.Managers
 {
     public class IisManager
     {
-        // 實例方法：因為這些方法通常需要保持狀態或作為服務注入
+        /// <summary>
+        /// 載入所有 IIS 資訊（Sites + Apps + AppPools）
+        /// </summary>
         public List<IisInfo> LoadIisInfo()
         {
             var list = new List<IisInfo>();
@@ -18,63 +20,24 @@ namespace ITE2ToolLib.Managers
             {
                 using (var mgr = new ServerManager())
                 {
-                    foreach (var site in mgr.Sites)
-                    {
-                        string bindings = string.Join("; ", site.Bindings.Select(b => b.BindingInformation + " [" + b.Protocol + "]"));
-                        // 安全取得根應用程式的路徑
-                        var rootApp = site.Applications.FirstOrDefault(a => a.Path == "/");
-                        string sitePath = rootApp?.VirtualDirectories.FirstOrDefault()?.PhysicalPath;
-                        string siteVersion = GetDirectoryMainDllVersion(sitePath, site.Name);
-                        list.Add(new IisInfo
-                        {
-                            Type = "Site",
-                            Name = site.Name,
-                            Status = site.State.ToString(),
-                            Binding = bindings,
-                            AppPool = rootApp?.ApplicationPoolName,
-                            PhysicalPath = sitePath ?? "-",
-                            Version = siteVersion
-                        });
-                        foreach (var app in site.Applications)
-                        {
-                            if (app.Path == "/") continue;
-                            string appPath = app.VirtualDirectories.FirstOrDefault()?.PhysicalPath;
-                            string appVersion = GetDirectoryMainDllVersion(appPath, app.ApplicationPoolName ?? app.Path.TrimStart('/'));
-                            list.Add(new IisInfo
-                            {
-                                Type = "App",
-                                Name = site.Name + app.Path,
-                                Status = "-",
-                                Binding = "-",
-                                AppPool = app.ApplicationPoolName,
-                                PhysicalPath = appPath ?? "-",
-                                Version = appVersion
-                            });
-                        }
-                    }
-                    foreach (var pool in mgr.ApplicationPools)
-                    {
-                        list.Add(new IisInfo
-                        {
-                            Type = "AppPool",
-                            Name = pool.Name,
-                            Status = pool.State.ToString(),
-                            Binding = "-",
-                            AppPool = pool.Name,
-                            PhysicalPath = "-",
-                            Version = "-"
-                        });
-                    }
+                    // 載入 Sites 和 Apps
+                    LoadSitesAndApps(mgr, list);
+
+                    // 載入 AppPools
+                    LoadAppPools(mgr, list);
                 }
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"LoadIisInfo failed: {ex.Message}");
-                list.Add(new IisInfo { Type = "Error", Name = "IIS 未安裝或無法連接", Status = ex.Message, Binding = "-", AppPool = "-", PhysicalPath = "-", Version = "-" });
+                AddErrorInfo(list, ex.Message);
             }
             return list;
         }
 
+        /// <summary>
+        /// 只載入 Sites 和 Apps（不含 AppPools）
+        /// </summary>
         public List<IisInfo> LoadSitesInfo()
         {
             var list = new List<IisInfo>();
@@ -82,50 +45,21 @@ namespace ITE2ToolLib.Managers
             {
                 using (var mgr = new ServerManager())
                 {
-                    foreach (var site in mgr.Sites)
-                    {
-                        string bindings = string.Join("; ", site.Bindings.Select(b => b.BindingInformation + " [" + b.Protocol + "]"));
-                        // 安全取得根應用程式的路徑
-                        var rootApp = site.Applications.FirstOrDefault(a => a.Path == "/");
-                        string sitePath = rootApp?.VirtualDirectories.FirstOrDefault()?.PhysicalPath;
-                        string siteVersion = GetDirectoryMainDllVersion(sitePath, site.Name);
-                        list.Add(new IisInfo
-                        {
-                            Type = "Site",
-                            Name = site.Name,
-                            Status = site.State.ToString(),
-                            Binding = bindings,
-                            AppPool = rootApp?.ApplicationPoolName,
-                            PhysicalPath = sitePath ?? "-",
-                            Version = siteVersion
-                        });
-                        foreach (var app in site.Applications)
-                        {
-                            if (app.Path == "/") continue;
-                            string appPath = app.VirtualDirectories.FirstOrDefault()?.PhysicalPath;
-                            string appVersion = GetDirectoryMainDllVersion(appPath, app.ApplicationPoolName ?? app.Path.TrimStart('/'));
-                            list.Add(new IisInfo
-                            {
-                                Type = "App",
-                                Name = site.Name + app.Path,
-                                Status = "-",
-                                Binding = "-",
-                                AppPool = app.ApplicationPoolName,
-                                PhysicalPath = appPath ?? "-",
-                                Version = appVersion
-                            });
-                        }
-                    }
+                    // 只載入 Sites 和 Apps
+                    LoadSitesAndApps(mgr, list);
                 }
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"LoadSitesInfo failed: {ex.Message}");
-                list.Add(new IisInfo { Type = "Error", Name = "IIS 未安裝或無法連接", Status = ex.Message, Binding = "-", AppPool = "-", PhysicalPath = "-", Version = "-" });
+                AddErrorInfo(list, ex.Message);
             }
             return list;
         }
 
+        /// <summary>
+        /// 只載入 AppPools
+        /// </summary>
         public List<IisInfo> LoadAppPoolsInfo()
         {
             var list = new List<IisInfo>();
@@ -133,28 +67,101 @@ namespace ITE2ToolLib.Managers
             {
                 using (var mgr = new ServerManager())
                 {
-                    foreach (var pool in mgr.ApplicationPools)
-                    {
-                        list.Add(new IisInfo
-                        {
-                            Type = "AppPool",
-                            Name = pool.Name,
-                            Status = pool.State.ToString(),
-                            Binding = "-",
-                            AppPool = pool.Name,
-                            PhysicalPath = "-",
-                            Version = "-"
-                        });
-                    }
+                    LoadAppPools(mgr, list);
                 }
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"LoadAppPoolsInfo failed: {ex.Message}");
-                list.Add(new IisInfo { Type = "Error", Name = "IIS 未安裝或無法連接", Status = ex.Message, Binding = "-", AppPool = "-", PhysicalPath = "-", Version = "-" });
+                AddErrorInfo(list, ex.Message);
             }
             return list;
         }
+
+        /// <summary>
+        /// 提取方法：載入所有 Sites 和其下的 Applications
+        /// </summary>
+        private void LoadSitesAndApps(ServerManager mgr, List<IisInfo> list)
+        {
+            foreach (var site in mgr.Sites)
+            {
+                // 處理 Site
+                string bindings = string.Join("; ", site.Bindings.Select(b => b.BindingInformation + " [" + b.Protocol + "]"));
+                var rootApp = site.Applications.FirstOrDefault(a => a.Path == "/");
+                string sitePath = rootApp?.VirtualDirectories.FirstOrDefault()?.PhysicalPath;
+                string siteVersion = GetDirectoryMainDllVersion(sitePath, site.Name);
+
+                list.Add(new IisInfo
+                {
+                    Type = "Site",
+                    Name = site.Name,
+                    Status = site.State.ToString(),
+                    Binding = bindings,
+                    AppPool = rootApp?.ApplicationPoolName,
+                    PhysicalPath = sitePath ?? "-",
+                    Version = siteVersion
+                });
+
+                // 處理該 Site 下的所有 Applications（排除根應用程式）
+                foreach (var app in site.Applications)
+                {
+                    if (app.Path == "/") continue;
+
+                    string appPath = app.VirtualDirectories.FirstOrDefault()?.PhysicalPath;
+                    string appVersion = GetDirectoryMainDllVersion(appPath, app.ApplicationPoolName ?? app.Path.TrimStart('/'));
+
+                    list.Add(new IisInfo
+                    {
+                        Type = "App",
+                        Name = site.Name + app.Path,
+                        Status = "-",
+                        Binding = "-",
+                        AppPool = app.ApplicationPoolName,
+                        PhysicalPath = appPath ?? "-",
+                        Version = appVersion
+                    });
+                }
+            }
+        }
+
+        /// <summary>
+        /// 提取方法：載入所有 Application Pools
+        /// </summary>
+        private void LoadAppPools(ServerManager mgr, List<IisInfo> list)
+        {
+            foreach (var pool in mgr.ApplicationPools)
+            {
+                list.Add(new IisInfo
+                {
+                    Type = "AppPool",
+                    Name = pool.Name,
+                    Status = pool.State.ToString(),
+                    Binding = "-",
+                    AppPool = pool.Name,
+                    PhysicalPath = "-",
+                    Version = "-"
+                });
+            }
+        }
+
+        /// <summary>
+        /// 提取方法：加入錯誤資訊
+        /// </summary>
+        private static void AddErrorInfo(List<IisInfo> list, string errorMessage)
+        {
+            list.Add(new IisInfo
+            {
+                Type = "Error",
+                Name = "IIS 未安裝或無法連接",
+                Status = errorMessage,
+                Binding = "-",
+                AppPool = "-",
+                PhysicalPath = "-",
+                Version = "-"
+            });
+        }
+
+        // ===== 以下方法保持不變 =====
 
         public static void StartSite(string siteName)
         {

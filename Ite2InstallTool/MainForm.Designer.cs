@@ -97,13 +97,13 @@ namespace Ite2InstallTool
             this.btnFirewallApply = new System.Windows.Forms.Button();
             this.btnFirewallRefresh = new System.Windows.Forms.Button();
             this.tabPageDll = new System.Windows.Forms.TabPage();
+            this.lblFolderList = new System.Windows.Forms.Label();
+            this.btnRemovePath = new System.Windows.Forms.Button();
+            this.txtFolderPath = new System.Windows.Forms.TextBox();
+            this.btnAddPath = new System.Windows.Forms.Button();
             this.loadingPanel = new System.Windows.Forms.Panel();
             this.loadingLabel = new System.Windows.Forms.Label();
             this.progressBarLoading = new System.Windows.Forms.ProgressBar();
-            this.lblFolderList = new System.Windows.Forms.Label();
-            this.txtFolderPath = new System.Windows.Forms.TextBox();
-            this.btnAddPath = new System.Windows.Forms.Button();
-            this.btnRemovePath = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
             this.tabControl1.SuspendLayout();
             this.tabPageService.SuspendLayout();
@@ -117,86 +117,45 @@ namespace Ite2InstallTool
             this.tabPageDll.SuspendLayout();
             this.loadingPanel.SuspendLayout();
             this.SuspendLayout();
-            //
-            // lblFolderList
-            //
-            this.lblFolderList.AutoSize = true;
-            this.lblFolderList.Location = new System.Drawing.Point(20, 10);
-            this.lblFolderList.Name = "lblFolderList";
-            this.lblFolderList.Size = new System.Drawing.Size(200, 20);
-            this.lblFolderList.TabIndex = 200;
-            this.lblFolderList.Text = "已選擇的資料夾清單：";
-            //
-            // listFolders
-            //
-            this.listFolders.FormattingEnabled = true;
-            this.listFolders.ItemHeight = 20;
-            this.listFolders.Location = new System.Drawing.Point(20, 35);
-            this.listFolders.Margin = new System.Windows.Forms.Padding(4);
-            this.listFolders.Name = "listFolders";
-            this.listFolders.Size = new System.Drawing.Size(1100, 84);
-            this.listFolders.TabIndex = 5;
-            this.listFolders.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.listFolders.ScrollAlwaysVisible = true;
-            //
+            // 
             // btnBrowse
-            //
-            this.btnBrowse.Location = new System.Drawing.Point(1130, 35);
-            this.btnBrowse.Margin = new System.Windows.Forms.Padding(4);
+            // 
+            this.btnBrowse.Location = new System.Drawing.Point(753, 23);
             this.btnBrowse.Name = "btnBrowse";
-            this.btnBrowse.Size = new System.Drawing.Size(120, 40);
+            this.btnBrowse.Size = new System.Drawing.Size(80, 27);
             this.btnBrowse.TabIndex = 0;
             this.btnBrowse.Text = "瀏覽...";
             this.btnBrowse.UseVisualStyleBackColor = true;
             this.btnBrowse.Click += new System.EventHandler(this.btnBrowse_Click);
-            //
-            // btnRemovePath
-            //
-            this.btnRemovePath.Location = new System.Drawing.Point(1130, 80);
-            this.btnRemovePath.Margin = new System.Windows.Forms.Padding(4);
-            this.btnRemovePath.Name = "btnRemovePath";
-            this.btnRemovePath.Size = new System.Drawing.Size(120, 40);
-            this.btnRemovePath.TabIndex = 201;
-            this.btnRemovePath.Text = "移除選取";
-            this.btnRemovePath.UseVisualStyleBackColor = true;
-            this.btnRemovePath.Click += new System.EventHandler(this.btnRemovePath_Click);
-            //
-            // txtFolderPath
-            //
-            this.txtFolderPath.Location = new System.Drawing.Point(20, 130);
-            this.txtFolderPath.Margin = new System.Windows.Forms.Padding(4);
-            this.txtFolderPath.Name = "txtFolderPath";
-            this.txtFolderPath.Size = new System.Drawing.Size(1000, 27);
-            this.txtFolderPath.TabIndex = 202;
-            //
-            // btnAddPath
-            //
-            this.btnAddPath.Location = new System.Drawing.Point(1030, 127);
-            this.btnAddPath.Margin = new System.Windows.Forms.Padding(4);
-            this.btnAddPath.Name = "btnAddPath";
-            this.btnAddPath.Size = new System.Drawing.Size(100, 32);
-            this.btnAddPath.TabIndex = 203;
-            this.btnAddPath.Text = "加入清單";
-            this.btnAddPath.UseVisualStyleBackColor = true;
-            this.btnAddPath.Click += new System.EventHandler(this.btnAddPath_Click);
-            //
+            // 
+            // listFolders
+            // 
+            this.listFolders.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.listFolders.FormattingEnabled = true;
+            this.listFolders.Location = new System.Drawing.Point(13, 23);
+            this.listFolders.Name = "listFolders";
+            this.listFolders.ScrollAlwaysVisible = true;
+            this.listFolders.Size = new System.Drawing.Size(734, 54);
+            this.listFolders.TabIndex = 5;
+            // 
             // dataGridView1
-            //
+            // 
+            this.dataGridView1.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
             this.dataGridView1.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            this.dataGridView1.Location = new System.Drawing.Point(20, 170);
-            this.dataGridView1.Margin = new System.Windows.Forms.Padding(4);
+            this.dataGridView1.Location = new System.Drawing.Point(13, 116);
             this.dataGridView1.Name = "dataGridView1";
             this.dataGridView1.RowHeadersWidth = 62;
             this.dataGridView1.RowTemplate.Height = 24;
-            this.dataGridView1.Size = new System.Drawing.Size(1500, 580);
+            this.dataGridView1.Size = new System.Drawing.Size(1000, 387);
             this.dataGridView1.TabIndex = 2;
             // 
             // btnExport
             // 
-            this.btnExport.Location = new System.Drawing.Point(1300, 760);
-            this.btnExport.Margin = new System.Windows.Forms.Padding(4);
+            this.btnExport.Location = new System.Drawing.Point(880, 524);
             this.btnExport.Name = "btnExport";
-            this.btnExport.Size = new System.Drawing.Size(200, 40);
+            this.btnExport.Size = new System.Drawing.Size(133, 27);
             this.btnExport.TabIndex = 3;
             this.btnExport.Text = "匯出";
             this.btnExport.UseVisualStyleBackColor = true;
@@ -204,10 +163,9 @@ namespace Ite2InstallTool
             // 
             // btnZipConfigs
             // 
-            this.btnZipConfigs.Location = new System.Drawing.Point(20, 760);
-            this.btnZipConfigs.Margin = new System.Windows.Forms.Padding(4);
+            this.btnZipConfigs.Location = new System.Drawing.Point(13, 524);
             this.btnZipConfigs.Name = "btnZipConfigs";
-            this.btnZipConfigs.Size = new System.Drawing.Size(200, 40);
+            this.btnZipConfigs.Size = new System.Drawing.Size(133, 27);
             this.btnZipConfigs.TabIndex = 4;
             this.btnZipConfigs.Text = "壓縮設定檔";
             this.btnZipConfigs.UseVisualStyleBackColor = true;
@@ -220,11 +178,11 @@ namespace Ite2InstallTool
             this.tabControl1.Controls.Add(this.tabPageAppPool);
             this.tabControl1.Controls.Add(this.tabPageFirewall);
             this.tabControl1.Controls.Add(this.tabPageDll);
-            this.tabControl1.Location = new System.Drawing.Point(10, 25);
-            this.tabControl1.Margin = new System.Windows.Forms.Padding(4);
+            this.tabControl1.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tabControl1.Location = new System.Drawing.Point(0, 0);
             this.tabControl1.Name = "tabControl1";
             this.tabControl1.SelectedIndex = 0;
-            this.tabControl1.Size = new System.Drawing.Size(1580, 840);
+            this.tabControl1.Size = new System.Drawing.Size(1056, 591);
             this.tabControl1.TabIndex = 100;
             // 
             // tabPageService
@@ -238,33 +196,33 @@ namespace Ite2InstallTool
             this.tabPageService.Controls.Add(this.comboBoxStartType);
             this.tabPageService.Controls.Add(this.btnChangeStartType);
             this.tabPageService.Controls.Add(this.btnExportServiceList);
-            this.tabPageService.Location = new System.Drawing.Point(4, 30);
-            this.tabPageService.Margin = new System.Windows.Forms.Padding(4);
+            this.tabPageService.Location = new System.Drawing.Point(4, 23);
             this.tabPageService.Name = "tabPageService";
-            this.tabPageService.Padding = new System.Windows.Forms.Padding(4);
-            this.tabPageService.Size = new System.Drawing.Size(1572, 846);
+            this.tabPageService.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPageService.Size = new System.Drawing.Size(1048, 564);
             this.tabPageService.TabIndex = 1;
             this.tabPageService.Text = "服務狀態";
             this.tabPageService.UseVisualStyleBackColor = true;
             // 
             // dataGridViewService
             // 
+            this.dataGridViewService.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
             this.dataGridViewService.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            this.dataGridViewService.Location = new System.Drawing.Point(20, 70);
-            this.dataGridViewService.Margin = new System.Windows.Forms.Padding(4);
+            this.dataGridViewService.Location = new System.Drawing.Point(13, 47);
             this.dataGridViewService.Name = "dataGridViewService";
             this.dataGridViewService.RowHeadersWidth = 62;
             this.dataGridViewService.RowTemplate.Height = 24;
-            this.dataGridViewService.Size = new System.Drawing.Size(1500, 700);
+            this.dataGridViewService.Size = new System.Drawing.Size(1000, 467);
             this.dataGridViewService.TabIndex = 0;
             this.dataGridViewService.SelectionChanged += new System.EventHandler(this.dataGridViewService_SelectionChanged);
             // 
             // btnRefreshService
             // 
-            this.btnRefreshService.Location = new System.Drawing.Point(20, 20);
-            this.btnRefreshService.Margin = new System.Windows.Forms.Padding(4);
+            this.btnRefreshService.Location = new System.Drawing.Point(13, 13);
             this.btnRefreshService.Name = "btnRefreshService";
-            this.btnRefreshService.Size = new System.Drawing.Size(180, 40);
+            this.btnRefreshService.Size = new System.Drawing.Size(120, 27);
             this.btnRefreshService.TabIndex = 1;
             this.btnRefreshService.Text = "重新整理";
             this.btnRefreshService.UseVisualStyleBackColor = true;
@@ -272,10 +230,9 @@ namespace Ite2InstallTool
             // 
             // btnBackupServiceFolders
             // 
-            this.btnBackupServiceFolders.Location = new System.Drawing.Point(220, 20);
-            this.btnBackupServiceFolders.Margin = new System.Windows.Forms.Padding(4);
+            this.btnBackupServiceFolders.Location = new System.Drawing.Point(147, 13);
             this.btnBackupServiceFolders.Name = "btnBackupServiceFolders";
-            this.btnBackupServiceFolders.Size = new System.Drawing.Size(250, 40);
+            this.btnBackupServiceFolders.Size = new System.Drawing.Size(167, 27);
             this.btnBackupServiceFolders.TabIndex = 2;
             this.btnBackupServiceFolders.Text = "備份服務資料夾";
             this.btnBackupServiceFolders.UseVisualStyleBackColor = true;
@@ -283,10 +240,9 @@ namespace Ite2InstallTool
             // 
             // btnStartService
             // 
-            this.btnStartService.Location = new System.Drawing.Point(490, 20);
-            this.btnStartService.Margin = new System.Windows.Forms.Padding(4);
+            this.btnStartService.Location = new System.Drawing.Point(327, 13);
             this.btnStartService.Name = "btnStartService";
-            this.btnStartService.Size = new System.Drawing.Size(150, 40);
+            this.btnStartService.Size = new System.Drawing.Size(100, 27);
             this.btnStartService.TabIndex = 3;
             this.btnStartService.Text = "啟動服務";
             this.btnStartService.UseVisualStyleBackColor = true;
@@ -294,10 +250,9 @@ namespace Ite2InstallTool
             // 
             // btnStopService
             // 
-            this.btnStopService.Location = new System.Drawing.Point(660, 20);
-            this.btnStopService.Margin = new System.Windows.Forms.Padding(4);
+            this.btnStopService.Location = new System.Drawing.Point(440, 13);
             this.btnStopService.Name = "btnStopService";
-            this.btnStopService.Size = new System.Drawing.Size(150, 40);
+            this.btnStopService.Size = new System.Drawing.Size(100, 27);
             this.btnStopService.TabIndex = 4;
             this.btnStopService.Text = "停止服務";
             this.btnStopService.UseVisualStyleBackColor = true;
@@ -305,25 +260,28 @@ namespace Ite2InstallTool
             // 
             // comboBoxStartType
             // 
-            this.comboBoxStartType.DataSource = new ServiceStartType[] {
-        ServiceStartType.Auto,
-        ServiceStartType.Manual,
-        ServiceStartType.Disabled};
+            this.comboBoxStartType.DataSource = new ITE2ToolLib.Models.ServiceStartType[] {
+        ITE2ToolLib.Models.ServiceStartType.Auto,
+        ITE2ToolLib.Models.ServiceStartType.Manual,
+        ITE2ToolLib.Models.ServiceStartType.Disabled};
             this.comboBoxStartType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             //this.comboBoxStartType.Items.AddRange(new object[] {
-            //ServiceStartType.Auto,
-            //ServiceStartType.Manual,
-            //ServiceStartType.Disabled});
-            this.comboBoxStartType.Location = new System.Drawing.Point(830, 25);
+            //ITE2ToolLib.Models.ServiceStartType.Auto,
+            //ITE2ToolLib.Models.ServiceStartType.Manual,
+            //ITE2ToolLib.Models.ServiceStartType.Disabled});
+            this.comboBoxStartType.Location = new System.Drawing.Point(553, 17);
+            this.comboBoxStartType.Margin = new System.Windows.Forms.Padding(2);
             this.comboBoxStartType.Name = "comboBoxStartType";
-            this.comboBoxStartType.Size = new System.Drawing.Size(150, 28);
+            this.comboBoxStartType.Size = new System.Drawing.Size(101, 21);
             this.comboBoxStartType.TabIndex = 5;
+            this.comboBoxStartType.SelectedIndexChanged += new System.EventHandler(this.comboBoxStartType_SelectedIndexChanged);
             // 
             // btnChangeStartType
             // 
-            this.btnChangeStartType.Location = new System.Drawing.Point(1000, 22);
+            this.btnChangeStartType.Location = new System.Drawing.Point(667, 15);
+            this.btnChangeStartType.Margin = new System.Windows.Forms.Padding(2);
             this.btnChangeStartType.Name = "btnChangeStartType";
-            this.btnChangeStartType.Size = new System.Drawing.Size(150, 36);
+            this.btnChangeStartType.Size = new System.Drawing.Size(100, 24);
             this.btnChangeStartType.TabIndex = 6;
             this.btnChangeStartType.Text = "變更啟動類型";
             this.btnChangeStartType.UseVisualStyleBackColor = true;
@@ -331,9 +289,10 @@ namespace Ite2InstallTool
             // 
             // btnExportServiceList
             // 
-            this.btnExportServiceList.Location = new System.Drawing.Point(20, 800);
+            this.btnExportServiceList.Location = new System.Drawing.Point(13, 533);
+            this.btnExportServiceList.Margin = new System.Windows.Forms.Padding(2);
             this.btnExportServiceList.Name = "btnExportServiceList";
-            this.btnExportServiceList.Size = new System.Drawing.Size(200, 40);
+            this.btnExportServiceList.Size = new System.Drawing.Size(133, 27);
             this.btnExportServiceList.TabIndex = 7;
             this.btnExportServiceList.Text = "匯出服務清單";
             this.btnExportServiceList.UseVisualStyleBackColor = true;
@@ -348,34 +307,35 @@ namespace Ite2InstallTool
             this.tabPageIIS.Controls.Add(this.btnIISBackup);
             this.tabPageIIS.Controls.Add(this.btnExportIISList);
             this.tabPageIIS.Controls.Add(this.btnShowCodeFiles);
-            this.tabPageIIS.Location = new System.Drawing.Point(4, 30);
-            this.tabPageIIS.Margin = new System.Windows.Forms.Padding(4);
+            this.tabPageIIS.Location = new System.Drawing.Point(4, 23);
             this.tabPageIIS.Name = "tabPageIIS";
-            this.tabPageIIS.Padding = new System.Windows.Forms.Padding(4);
-            this.tabPageIIS.Size = new System.Drawing.Size(1572, 846);
+            this.tabPageIIS.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPageIIS.Size = new System.Drawing.Size(1048, 564);
             this.tabPageIIS.TabIndex = 2;
             this.tabPageIIS.Text = "IIS管理";
             this.tabPageIIS.UseVisualStyleBackColor = true;
             // 
             // dataGridViewIIS
             // 
+            this.dataGridViewIIS.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
             this.dataGridViewIIS.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            this.dataGridViewIIS.Location = new System.Drawing.Point(20, 70);
-            this.dataGridViewIIS.Margin = new System.Windows.Forms.Padding(4);
+            this.dataGridViewIIS.Location = new System.Drawing.Point(13, 47);
             this.dataGridViewIIS.Name = "dataGridViewIIS";
             this.dataGridViewIIS.RowHeadersWidth = 62;
             this.dataGridViewIIS.RowTemplate.Height = 24;
             this.dataGridViewIIS.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dataGridViewIIS.Size = new System.Drawing.Size(1500, 700);
+            this.dataGridViewIIS.Size = new System.Drawing.Size(1000, 467);
             this.dataGridViewIIS.TabIndex = 0;
+            this.dataGridViewIIS.CellContentClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dataGridViewIIS_CellContentClick);
             this.dataGridViewIIS.RowPrePaint += new System.Windows.Forms.DataGridViewRowPrePaintEventHandler(this.dataGridViewIIS_RowPrePaint);
             // 
             // btnIISRefresh
             // 
-            this.btnIISRefresh.Location = new System.Drawing.Point(20, 20);
-            this.btnIISRefresh.Margin = new System.Windows.Forms.Padding(4);
+            this.btnIISRefresh.Location = new System.Drawing.Point(13, 13);
             this.btnIISRefresh.Name = "btnIISRefresh";
-            this.btnIISRefresh.Size = new System.Drawing.Size(150, 40);
+            this.btnIISRefresh.Size = new System.Drawing.Size(100, 27);
             this.btnIISRefresh.TabIndex = 1;
             this.btnIISRefresh.Text = "重新整理";
             this.btnIISRefresh.UseVisualStyleBackColor = true;
@@ -383,10 +343,9 @@ namespace Ite2InstallTool
             // 
             // btnIISStart
             // 
-            this.btnIISStart.Location = new System.Drawing.Point(190, 20);
-            this.btnIISStart.Margin = new System.Windows.Forms.Padding(4);
+            this.btnIISStart.Location = new System.Drawing.Point(127, 13);
             this.btnIISStart.Name = "btnIISStart";
-            this.btnIISStart.Size = new System.Drawing.Size(150, 40);
+            this.btnIISStart.Size = new System.Drawing.Size(100, 27);
             this.btnIISStart.TabIndex = 2;
             this.btnIISStart.Text = "啟動";
             this.btnIISStart.UseVisualStyleBackColor = true;
@@ -394,10 +353,9 @@ namespace Ite2InstallTool
             // 
             // btnIISStop
             // 
-            this.btnIISStop.Location = new System.Drawing.Point(360, 20);
-            this.btnIISStop.Margin = new System.Windows.Forms.Padding(4);
+            this.btnIISStop.Location = new System.Drawing.Point(240, 13);
             this.btnIISStop.Name = "btnIISStop";
-            this.btnIISStop.Size = new System.Drawing.Size(150, 40);
+            this.btnIISStop.Size = new System.Drawing.Size(100, 27);
             this.btnIISStop.TabIndex = 3;
             this.btnIISStop.Text = "停止";
             this.btnIISStop.UseVisualStyleBackColor = true;
@@ -405,10 +363,9 @@ namespace Ite2InstallTool
             // 
             // btnIISBackup
             // 
-            this.btnIISBackup.Location = new System.Drawing.Point(530, 20);
-            this.btnIISBackup.Margin = new System.Windows.Forms.Padding(4);
+            this.btnIISBackup.Location = new System.Drawing.Point(353, 13);
             this.btnIISBackup.Name = "btnIISBackup";
-            this.btnIISBackup.Size = new System.Drawing.Size(150, 40);
+            this.btnIISBackup.Size = new System.Drawing.Size(100, 27);
             this.btnIISBackup.TabIndex = 4;
             this.btnIISBackup.Text = "備份";
             this.btnIISBackup.UseVisualStyleBackColor = true;
@@ -416,9 +373,10 @@ namespace Ite2InstallTool
             // 
             // btnExportIISList
             // 
-            this.btnExportIISList.Location = new System.Drawing.Point(1300, 800);
+            this.btnExportIISList.Location = new System.Drawing.Point(867, 533);
+            this.btnExportIISList.Margin = new System.Windows.Forms.Padding(2);
             this.btnExportIISList.Name = "btnExportIISList";
-            this.btnExportIISList.Size = new System.Drawing.Size(200, 40);
+            this.btnExportIISList.Size = new System.Drawing.Size(133, 27);
             this.btnExportIISList.TabIndex = 5;
             this.btnExportIISList.Text = "匯出IIS清單";
             this.btnExportIISList.UseVisualStyleBackColor = true;
@@ -426,9 +384,10 @@ namespace Ite2InstallTool
             // 
             // btnShowCodeFiles
             // 
-            this.btnShowCodeFiles.Location = new System.Drawing.Point(1100, 800);
+            this.btnShowCodeFiles.Location = new System.Drawing.Point(733, 533);
+            this.btnShowCodeFiles.Margin = new System.Windows.Forms.Padding(2);
             this.btnShowCodeFiles.Name = "btnShowCodeFiles";
-            this.btnShowCodeFiles.Size = new System.Drawing.Size(180, 40);
+            this.btnShowCodeFiles.Size = new System.Drawing.Size(120, 27);
             this.btnShowCodeFiles.TabIndex = 6;
             this.btnShowCodeFiles.Text = "列出DLL版本";
             this.btnShowCodeFiles.UseVisualStyleBackColor = true;
@@ -440,30 +399,36 @@ namespace Ite2InstallTool
             this.tabPageAppPool.Controls.Add(this.btnAppPoolRefresh);
             this.tabPageAppPool.Controls.Add(this.btnAppPoolStart);
             this.tabPageAppPool.Controls.Add(this.btnAppPoolStop);
-            this.tabPageAppPool.Location = new System.Drawing.Point(4, 30);
+            this.tabPageAppPool.Location = new System.Drawing.Point(4, 23);
+            this.tabPageAppPool.Margin = new System.Windows.Forms.Padding(2);
             this.tabPageAppPool.Name = "tabPageAppPool";
-            this.tabPageAppPool.Padding = new System.Windows.Forms.Padding(4);
-            this.tabPageAppPool.Size = new System.Drawing.Size(1572, 846);
+            this.tabPageAppPool.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPageAppPool.Size = new System.Drawing.Size(1048, 564);
             this.tabPageAppPool.TabIndex = 4;
             this.tabPageAppPool.Text = "IIS集區";
             this.tabPageAppPool.UseVisualStyleBackColor = true;
             // 
             // dataGridViewAppPool
             // 
+            this.dataGridViewAppPool.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
             this.dataGridViewAppPool.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            this.dataGridViewAppPool.Location = new System.Drawing.Point(20, 70);
+            this.dataGridViewAppPool.Location = new System.Drawing.Point(13, 47);
+            this.dataGridViewAppPool.Margin = new System.Windows.Forms.Padding(2);
             this.dataGridViewAppPool.Name = "dataGridViewAppPool";
             this.dataGridViewAppPool.RowHeadersWidth = 62;
             this.dataGridViewAppPool.RowTemplate.Height = 24;
             this.dataGridViewAppPool.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dataGridViewAppPool.Size = new System.Drawing.Size(1500, 700);
+            this.dataGridViewAppPool.Size = new System.Drawing.Size(1000, 467);
             this.dataGridViewAppPool.TabIndex = 0;
             // 
             // btnAppPoolRefresh
             // 
-            this.btnAppPoolRefresh.Location = new System.Drawing.Point(20, 20);
+            this.btnAppPoolRefresh.Location = new System.Drawing.Point(13, 13);
+            this.btnAppPoolRefresh.Margin = new System.Windows.Forms.Padding(2);
             this.btnAppPoolRefresh.Name = "btnAppPoolRefresh";
-            this.btnAppPoolRefresh.Size = new System.Drawing.Size(150, 40);
+            this.btnAppPoolRefresh.Size = new System.Drawing.Size(100, 27);
             this.btnAppPoolRefresh.TabIndex = 1;
             this.btnAppPoolRefresh.Text = "重新整理";
             this.btnAppPoolRefresh.UseVisualStyleBackColor = true;
@@ -471,9 +436,10 @@ namespace Ite2InstallTool
             // 
             // btnAppPoolStart
             // 
-            this.btnAppPoolStart.Location = new System.Drawing.Point(190, 20);
+            this.btnAppPoolStart.Location = new System.Drawing.Point(127, 13);
+            this.btnAppPoolStart.Margin = new System.Windows.Forms.Padding(2);
             this.btnAppPoolStart.Name = "btnAppPoolStart";
-            this.btnAppPoolStart.Size = new System.Drawing.Size(150, 40);
+            this.btnAppPoolStart.Size = new System.Drawing.Size(100, 27);
             this.btnAppPoolStart.TabIndex = 2;
             this.btnAppPoolStart.Text = "啟動";
             this.btnAppPoolStart.UseVisualStyleBackColor = true;
@@ -481,9 +447,10 @@ namespace Ite2InstallTool
             // 
             // btnAppPoolStop
             // 
-            this.btnAppPoolStop.Location = new System.Drawing.Point(360, 20);
+            this.btnAppPoolStop.Location = new System.Drawing.Point(240, 13);
+            this.btnAppPoolStop.Margin = new System.Windows.Forms.Padding(2);
             this.btnAppPoolStop.Name = "btnAppPoolStop";
-            this.btnAppPoolStop.Size = new System.Drawing.Size(150, 40);
+            this.btnAppPoolStop.Size = new System.Drawing.Size(100, 27);
             this.btnAppPoolStop.TabIndex = 3;
             this.btnAppPoolStop.Text = "停止";
             this.btnAppPoolStop.UseVisualStyleBackColor = true;
@@ -496,33 +463,33 @@ namespace Ite2InstallTool
             this.tabPageFirewall.Controls.Add(this.btnFirewallLoadCompare);
             this.tabPageFirewall.Controls.Add(this.btnFirewallApply);
             this.tabPageFirewall.Controls.Add(this.btnFirewallRefresh);
-            this.tabPageFirewall.Location = new System.Drawing.Point(4, 30);
-            this.tabPageFirewall.Margin = new System.Windows.Forms.Padding(4);
+            this.tabPageFirewall.Location = new System.Drawing.Point(4, 23);
             this.tabPageFirewall.Name = "tabPageFirewall";
-            this.tabPageFirewall.Padding = new System.Windows.Forms.Padding(4);
-            this.tabPageFirewall.Size = new System.Drawing.Size(1572, 846);
+            this.tabPageFirewall.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPageFirewall.Size = new System.Drawing.Size(1048, 564);
             this.tabPageFirewall.TabIndex = 3;
             this.tabPageFirewall.Text = "防火牆";
             this.tabPageFirewall.UseVisualStyleBackColor = true;
             // 
             // dataGridViewFirewall
             // 
+            this.dataGridViewFirewall.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
             this.dataGridViewFirewall.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            this.dataGridViewFirewall.Location = new System.Drawing.Point(20, 70);
-            this.dataGridViewFirewall.Margin = new System.Windows.Forms.Padding(4);
+            this.dataGridViewFirewall.Location = new System.Drawing.Point(13, 47);
             this.dataGridViewFirewall.Name = "dataGridViewFirewall";
             this.dataGridViewFirewall.RowHeadersWidth = 62;
             this.dataGridViewFirewall.RowTemplate.Height = 24;
             this.dataGridViewFirewall.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dataGridViewFirewall.Size = new System.Drawing.Size(1500, 700);
+            this.dataGridViewFirewall.Size = new System.Drawing.Size(1000, 467);
             this.dataGridViewFirewall.TabIndex = 0;
             // 
             // btnFirewallBackup
             // 
-            this.btnFirewallBackup.Location = new System.Drawing.Point(20, 20);
-            this.btnFirewallBackup.Margin = new System.Windows.Forms.Padding(4);
+            this.btnFirewallBackup.Location = new System.Drawing.Point(13, 13);
             this.btnFirewallBackup.Name = "btnFirewallBackup";
-            this.btnFirewallBackup.Size = new System.Drawing.Size(180, 40);
+            this.btnFirewallBackup.Size = new System.Drawing.Size(120, 27);
             this.btnFirewallBackup.TabIndex = 1;
             this.btnFirewallBackup.Text = "備份防火牆設定";
             this.btnFirewallBackup.UseVisualStyleBackColor = true;
@@ -530,10 +497,9 @@ namespace Ite2InstallTool
             // 
             // btnFirewallLoadCompare
             // 
-            this.btnFirewallLoadCompare.Location = new System.Drawing.Point(220, 20);
-            this.btnFirewallLoadCompare.Margin = new System.Windows.Forms.Padding(4);
+            this.btnFirewallLoadCompare.Location = new System.Drawing.Point(147, 13);
             this.btnFirewallLoadCompare.Name = "btnFirewallLoadCompare";
-            this.btnFirewallLoadCompare.Size = new System.Drawing.Size(180, 40);
+            this.btnFirewallLoadCompare.Size = new System.Drawing.Size(120, 27);
             this.btnFirewallLoadCompare.TabIndex = 2;
             this.btnFirewallLoadCompare.Text = "載入/比較備份";
             this.btnFirewallLoadCompare.UseVisualStyleBackColor = true;
@@ -541,10 +507,9 @@ namespace Ite2InstallTool
             // 
             // btnFirewallApply
             // 
-            this.btnFirewallApply.Location = new System.Drawing.Point(420, 20);
-            this.btnFirewallApply.Margin = new System.Windows.Forms.Padding(4);
+            this.btnFirewallApply.Location = new System.Drawing.Point(280, 13);
             this.btnFirewallApply.Name = "btnFirewallApply";
-            this.btnFirewallApply.Size = new System.Drawing.Size(180, 40);
+            this.btnFirewallApply.Size = new System.Drawing.Size(120, 27);
             this.btnFirewallApply.TabIndex = 3;
             this.btnFirewallApply.Text = "套用選取規則";
             this.btnFirewallApply.UseVisualStyleBackColor = true;
@@ -552,17 +517,16 @@ namespace Ite2InstallTool
             // 
             // btnFirewallRefresh
             // 
-            this.btnFirewallRefresh.Location = new System.Drawing.Point(620, 20);
-            this.btnFirewallRefresh.Margin = new System.Windows.Forms.Padding(4);
+            this.btnFirewallRefresh.Location = new System.Drawing.Point(413, 13);
             this.btnFirewallRefresh.Name = "btnFirewallRefresh";
-            this.btnFirewallRefresh.Size = new System.Drawing.Size(150, 40);
+            this.btnFirewallRefresh.Size = new System.Drawing.Size(100, 27);
             this.btnFirewallRefresh.TabIndex = 4;
             this.btnFirewallRefresh.Text = "重新整理";
             this.btnFirewallRefresh.UseVisualStyleBackColor = true;
             this.btnFirewallRefresh.Click += new System.EventHandler(this.btnFirewallRefresh_Click);
-            //
+            // 
             // tabPageDll
-            //
+            // 
             this.tabPageDll.Controls.Add(this.lblFolderList);
             this.tabPageDll.Controls.Add(this.listFolders);
             this.tabPageDll.Controls.Add(this.btnBrowse);
@@ -573,23 +537,58 @@ namespace Ite2InstallTool
             this.tabPageDll.Controls.Add(this.btnZipConfigs);
             this.tabPageDll.Controls.Add(this.btnExport);
             this.tabPageDll.Controls.Add(this.loadingPanel);
-            this.tabPageDll.Location = new System.Drawing.Point(4, 30);
-            this.tabPageDll.Margin = new System.Windows.Forms.Padding(4);
+            this.tabPageDll.Location = new System.Drawing.Point(4, 23);
             this.tabPageDll.Name = "tabPageDll";
-            this.tabPageDll.Padding = new System.Windows.Forms.Padding(4);
-            this.tabPageDll.Size = new System.Drawing.Size(1572, 846);
+            this.tabPageDll.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPageDll.Size = new System.Drawing.Size(1048, 564);
             this.tabPageDll.TabIndex = 0;
             this.tabPageDll.Text = "DLL資訊";
             this.tabPageDll.UseVisualStyleBackColor = true;
+            // 
+            // lblFolderList
+            // 
+            this.lblFolderList.AutoSize = true;
+            this.lblFolderList.Location = new System.Drawing.Point(13, 7);
+            this.lblFolderList.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
+            this.lblFolderList.Name = "lblFolderList";
+            this.lblFolderList.Size = new System.Drawing.Size(147, 14);
+            this.lblFolderList.TabIndex = 200;
+            this.lblFolderList.Text = "已選擇的資料夾清單：";
+            // 
+            // btnRemovePath
+            // 
+            this.btnRemovePath.Location = new System.Drawing.Point(753, 53);
+            this.btnRemovePath.Name = "btnRemovePath";
+            this.btnRemovePath.Size = new System.Drawing.Size(80, 27);
+            this.btnRemovePath.TabIndex = 201;
+            this.btnRemovePath.Text = "移除選取";
+            this.btnRemovePath.UseVisualStyleBackColor = true;
+            this.btnRemovePath.Click += new System.EventHandler(this.btnRemovePath_Click);
+            // 
+            // txtFolderPath
+            // 
+            this.txtFolderPath.Location = new System.Drawing.Point(13, 87);
+            this.txtFolderPath.Name = "txtFolderPath";
+            this.txtFolderPath.Size = new System.Drawing.Size(734, 23);
+            this.txtFolderPath.TabIndex = 202;
+            // 
+            // btnAddPath
+            // 
+            this.btnAddPath.Location = new System.Drawing.Point(753, 86);
+            this.btnAddPath.Name = "btnAddPath";
+            this.btnAddPath.Size = new System.Drawing.Size(80, 24);
+            this.btnAddPath.TabIndex = 203;
+            this.btnAddPath.Text = "加入清單";
+            this.btnAddPath.UseVisualStyleBackColor = true;
+            this.btnAddPath.Click += new System.EventHandler(this.btnAddPath_Click);
             // 
             // loadingPanel
             // 
             this.loadingPanel.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(128)))), ((int)(((byte)(128)))), ((int)(((byte)(128)))));
             this.loadingPanel.Controls.Add(this.loadingLabel);
-            this.loadingPanel.Location = new System.Drawing.Point(600, 400);
-            this.loadingPanel.Margin = new System.Windows.Forms.Padding(4);
+            this.loadingPanel.Location = new System.Drawing.Point(400, 267);
             this.loadingPanel.Name = "loadingPanel";
-            this.loadingPanel.Size = new System.Drawing.Size(400, 100);
+            this.loadingPanel.Size = new System.Drawing.Size(267, 67);
             this.loadingPanel.TabIndex = 107;
             this.loadingPanel.Visible = false;
             // 
@@ -598,36 +597,36 @@ namespace Ite2InstallTool
             this.loadingLabel.AutoSize = true;
             this.loadingLabel.Font = new System.Drawing.Font("微軟正黑體", 18F);
             this.loadingLabel.ForeColor = System.Drawing.Color.White;
-            this.loadingLabel.Location = new System.Drawing.Point(120, 35);
+            this.loadingLabel.Location = new System.Drawing.Point(80, 23);
+            this.loadingLabel.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this.loadingLabel.Name = "loadingLabel";
-            this.loadingLabel.Size = new System.Drawing.Size(260, 45);
+            this.loadingLabel.Size = new System.Drawing.Size(175, 30);
             this.loadingLabel.TabIndex = 0;
             this.loadingLabel.Text = "載入中...請稍候";
             // 
             // progressBarLoading
             // 
-            this.progressBarLoading.Location = new System.Drawing.Point(10, 868);
+            this.progressBarLoading.Location = new System.Drawing.Point(7, 579);
+            this.progressBarLoading.Margin = new System.Windows.Forms.Padding(2);
             this.progressBarLoading.MarqueeAnimationSpeed = 40;
             this.progressBarLoading.Name = "progressBarLoading";
-            this.progressBarLoading.Size = new System.Drawing.Size(1550, 12);
+            this.progressBarLoading.Size = new System.Drawing.Size(1033, 8);
             this.progressBarLoading.Style = System.Windows.Forms.ProgressBarStyle.Marquee;
             this.progressBarLoading.TabIndex = 108;
             this.progressBarLoading.Visible = false;
             // 
             // MainForm
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(144F, 144F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
-            this.ClientSize = new System.Drawing.Size(1578, 889);
+            this.ClientSize = new System.Drawing.Size(1056, 591);
             this.Controls.Add(this.tabControl1);
             this.Controls.Add(this.progressBarLoading);
             this.Font = new System.Drawing.Font("Consolas", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
-            this.Margin = new System.Windows.Forms.Padding(4);
-            this.MaximizeBox = false;
-            this.MaximumSize = new System.Drawing.Size(1600, 945);
-            this.MinimumSize = new System.Drawing.Size(1600, 945);
+            this.MinimumSize = new System.Drawing.Size(1024, 630);
             this.Name = "MainForm";
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "ITE2InstallTools";
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).EndInit();
             this.tabControl1.ResumeLayout(false);
@@ -640,6 +639,7 @@ namespace Ite2InstallTool
             this.tabPageFirewall.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.dataGridViewFirewall)).EndInit();
             this.tabPageDll.ResumeLayout(false);
+            this.tabPageDll.PerformLayout();
             this.loadingPanel.ResumeLayout(false);
             this.loadingPanel.PerformLayout();
             this.ResumeLayout(false);

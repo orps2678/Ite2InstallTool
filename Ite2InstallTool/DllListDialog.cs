@@ -32,13 +32,13 @@ namespace Ite2InstallTool
             // btnExport
             this.btnExport.Location = new System.Drawing.Point(20, 440);
             this.btnExport.Size = new System.Drawing.Size(200, 40);
-            this.btnExport.Text = "�ץXDLL/EXE�M��";
+            this.btnExport.Text = "匯出DLL/EXE清單";
             this.btnExport.Click += new EventHandler(this.btnExport_Click);
             // DllListDialog
             this.ClientSize = new System.Drawing.Size(950, 500);
             this.Controls.Add(this.gridView);
             this.Controls.Add(this.btnExport);
-            this.Text = "DLL/EXE �M��";
+            this.Text = "DLL/EXE 清單";
             this.ResumeLayout(false);
         }
 
@@ -60,18 +60,18 @@ namespace Ite2InstallTool
                                     sw.WriteLine($"{item.FileName},{item.Version},{item.ReleaseDate:yyyy-MM-dd HH:mm:ss},{item.FilePath}");
                                 }
                             }
-                            MessageBox.Show("�ץX����");
+                            MessageBox.Show("匯出完成");
                         }
                         catch (Exception ex)
                         {
-                            MessageBox.Show("�ץX����: " + ex.Message);
+                            MessageBox.Show("匯出失敗: " + ex.Message);
                         }
                     }
                 }
             }
             else
             {
-                MessageBox.Show("�S���i�ץX�� DLL/EXE �M��");
+                MessageBox.Show("沒有可匯出的 DLL/EXE 清單");
             }
         }
     }

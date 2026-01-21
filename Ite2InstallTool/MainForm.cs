@@ -24,7 +24,6 @@ namespace Ite2InstallTool
         private readonly ServiceManager _serviceManager = new ServiceManager();
         private readonly IisManager _iisManager = new IisManager();
         private readonly FirewallManager _firewallManager = new FirewallManager();
-        private readonly DllManager _dllManager = new DllManager();
 
         private readonly ContextMenuStrip serviceContextMenu;
         private readonly Timer servicePendingTimer = new Timer();
@@ -77,6 +76,8 @@ namespace Ite2InstallTool
 
             // 路徑輸入框提示文字
             SetPlaceholder(txtFolderPath, "在此貼上或輸入資料夾路徑...");
+
+            this.FormClosing += MainForm_FormClosing;
         }
 
         private static void SetPlaceholder(TextBox textBox, string placeholder)
@@ -152,29 +153,36 @@ namespace Ite2InstallTool
 
         private async void btnBrowse_Click(object sender, EventArgs e)
         {
-            using (var dialog = new FolderBrowserDialog())
+            try
             {
-                // 如果清單中有選取的路徑，就從那個路徑開始瀏覽
-                if (listFolders.SelectedItem != null)
+                using (var dialog = new FolderBrowserDialog())
                 {
-                    string selectedPath = listFolders.SelectedItem.ToString();
-                    if (Directory.Exists(selectedPath))
-                        dialog.SelectedPath = selectedPath;
-                }
-                else if (listFolders.Items.Count > 0)
-                {
-                    // 否則使用清單中最後一個路徑
-                    string lastPath = listFolders.Items[listFolders.Items.Count - 1].ToString();
-                    if (Directory.Exists(lastPath))
-                        dialog.SelectedPath = lastPath;
-                }
+                    // 如果清單中有選取的路徑，就從那個路徑開始瀏覽
+                    if (listFolders.SelectedItem != null)
+                    {
+                        string selectedPath = listFolders.SelectedItem.ToString();
+                        if (Directory.Exists(selectedPath))
+                            dialog.SelectedPath = selectedPath;
+                    }
+                    else if (listFolders.Items.Count > 0)
+                    {
+                        string lastPath = listFolders.Items[listFolders.Items.Count - 1].ToString();
+                        if (Directory.Exists(lastPath))
+                            dialog.SelectedPath = lastPath;
+                    }
 
-                if (dialog.ShowDialog() == DialogResult.OK)
-                {
-                    if (!listFolders.Items.Contains(dialog.SelectedPath))
-                        listFolders.Items.Add(dialog.SelectedPath);
-                    await LoadDllInfoAsync(GetAllSelectedFolders());
+                    if (dialog.ShowDialog() == DialogResult.OK)
+                    {
+                        if (!listFolders.Items.Contains(dialog.SelectedPath))
+                            listFolders.Items.Add(dialog.SelectedPath);
+                        await LoadDllInfoAsync(GetAllSelectedFolders());
+                    }
                 }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"瀏覽資料夾時發生錯誤：{ex.Message}", "錯誤", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Debug.WriteLine($"btnBrowse_Click 錯誤: {ex}");
             }
         }
 
@@ -230,7 +238,7 @@ namespace Ite2InstallTool
             ShowLoading();
             try
             {
-                var list = await System.Threading.Tasks.Task.Run(() => _dllManager.CollectDllInfoFromFolders(folderPaths));
+                var list = await System.Threading.Tasks.Task.Run(() => DllManager.CollectDllInfoFromFolders(folderPaths));
                 dataGridView1.DataSource = new SortableBindingList<DllInfo>(list);
             }
             finally
@@ -252,7 +260,8 @@ namespace Ite2InstallTool
                             sw.WriteLine("FileName,Version,ReleaseDate,FilePath");
                             foreach (var item in list)
                             {
-                                sw.WriteLine($"{item.FileName},{item.Version},{item.ReleaseDate:yyyy-MM-dd HH:mm:ss},{item.FilePath}");
+                                // 加入CSV 欄位轉義（處理逗號、引號、換行符號）避免資料中包含逗號、引號、換行符號，會破壞 CSV 格式
+                                sw.WriteLine($"{EscapeCsvField(item.FileName)},{EscapeCsvField(item.Version)},{item.ReleaseDate:yyyy-MM-dd HH:mm:ss},{EscapeCsvField(item.FilePath)}");
                             }
                         }
                         MessageBox.Show("匯出完成");
@@ -275,13 +284,13 @@ namespace Ite2InstallTool
                 if (sfd.ShowDialog() != DialogResult.OK) return;
                 try
                 {
-                    var configFiles = _dllManager.CollectConfigFiles(folders);
+                    var configFiles = DllManager.CollectConfigFiles(folders);
                     if (configFiles.Count == 0)
                     {
                         MessageBox.Show("找不到任何 config、xml 或 json 檔案");
                         return;
                     }
-                    _dllManager.CreateConfigZip(sfd.FileName, configFiles);
+                    DllManager.CreateConfigZip(sfd.FileName, configFiles);
                     MessageBox.Show("壓縮完成");
                 }
                 catch (Exception ex)
@@ -361,10 +370,17 @@ namespace Ite2InstallTool
             var validServices = selected.Where(svc => !string.IsNullOrWhiteSpace(svc.InstallPath) 
                 && File.Exists(svc.InstallPath));
 
-            // 過濾後的結果執行動作
             foreach (var svc in validServices)
             {
-                Process.Start("explorer.exe", $"/select,\"{svc.InstallPath}\"");
+                try
+                {
+                    Process.Start("explorer.exe", $"/select,\"{svc.InstallPath}\"");
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"無法開啟資料夾 {svc.InstallPath}: {ex.Message}");
+                    MessageBox.Show($"無法開啟資料夾：{svc.ServiceName}\n{ex.Message}", "錯誤", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
             }
         }
 
@@ -651,10 +667,17 @@ namespace Ite2InstallTool
             var validFolders = selected.Where(item => !string.IsNullOrWhiteSpace(item.PhysicalPath) 
                                            && Directory.Exists(item.PhysicalPath));
 
-            // 針對篩選後的結果執行開啟資料夾的動作
             foreach (var item in validFolders)
             {
-                Process.Start("explorer.exe", item.PhysicalPath);
+                try
+                {
+                    Process.Start("explorer.exe", item.PhysicalPath);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"無法開啟資料夾 {item.PhysicalPath}: {ex.Message}");
+                    MessageBox.Show($"無法開啟資料夾：{item.Name}\n{ex.Message}", "錯誤", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
             }
         }
 
@@ -802,9 +825,10 @@ namespace Ite2InstallTool
                         using (var sw = new System.IO.StreamWriter(sfd.FileName))
                         {
                             sw.WriteLine("Type,Name,Status,Binding,AppPool,PhysicalPath,Version");
+                            // 加入CSV 欄位轉義（處理逗號、引號、換行符號）避免資料中包含逗號、引號、換行符號，會破壞 CSV 格式
                             foreach (var item in list)
                             {
-                                sw.WriteLine($"{item.Type},{item.Name},{item.Status},{item.Binding},{item.AppPool},{item.PhysicalPath},{item.Version}");
+                                sw.WriteLine($"{EscapeCsvField(item.Type)},{EscapeCsvField(item.Name)},{EscapeCsvField(item.Status)},{EscapeCsvField(item.Binding)},{EscapeCsvField(item.AppPool)},{EscapeCsvField(item.PhysicalPath)},{EscapeCsvField(item.Version)}");
                             }
                         }
                         MessageBox.Show("IIS清單匯出完成");
@@ -876,7 +900,7 @@ namespace Ite2InstallTool
             }
             ShowLoading();
             var files = await System.Threading.Tasks.Task.Run(() =>
-                _dllManager.CollectDllAndExeInfoFromFolder(info.PhysicalPath));
+                DllManager.CollectDllAndExeInfoFromFolder(info.PhysicalPath));
             HideLoading();
             if (files.Count == 0)
             {
@@ -915,24 +939,26 @@ namespace Ite2InstallTool
 
         private async void btnFirewallLoadCompare_Click(object sender, EventArgs e)
         {
-            var ofd = new OpenFileDialog { Filter = "防火牆備份 (*.fwbak)|*.fwbak" };
-            if (ofd.ShowDialog() == DialogResult.OK)
+            using (var ofd = new OpenFileDialog { Filter = "防火牆備份 (*.fwbak)|*.fwbak" })
             {
-                try
+                if (ofd.ShowDialog() == DialogResult.OK)
                 {
-                    ShowLoading();
-                    var current = await System.Threading.Tasks.Task.Run(() => _firewallManager.GetCurrentFirewallRules());
-                    var backup = await System.Threading.Tasks.Task.Run(() => _firewallManager.LoadFirewallRulesFromCsv(ofd.FileName));
-                    var compare = FirewallManager.CompareFirewallRules(current, backup);
-                    dataGridViewFirewall.DataSource = new SortableBindingList<FirewallRuleInfo>(compare);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("載入/比較失敗: " + ex.Message);
-                }
-                finally
-                {
-                    HideLoading();
+                    try
+                    {
+                        ShowLoading();
+                        var current = await System.Threading.Tasks.Task.Run(() => _firewallManager.GetCurrentFirewallRules());
+                        var backup = await System.Threading.Tasks.Task.Run(() => _firewallManager.LoadFirewallRulesFromCsv(ofd.FileName));
+                        var compare = FirewallManager.CompareFirewallRules(current, backup);
+                        dataGridViewFirewall.DataSource = new SortableBindingList<FirewallRuleInfo>(compare);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("載入/比較失敗: " + ex.Message);
+                    }
+                    finally
+                    {
+                        HideLoading();
+                    }
                 }
             }
         }
@@ -968,18 +994,24 @@ namespace Ite2InstallTool
         {
             if (dataGridViewService.DataSource is IList<ServiceInfo> list && list.Count > 0)
             {
-                var sfd = new SaveFileDialog { Filter = "CSV files (*.csv)|*.csv" };
-                if (sfd.ShowDialog() == DialogResult.OK)
+                using (var sfd = new SaveFileDialog { Filter = "CSV files (*.csv)|*.csv" }) 
                 {
-                    using (var sw = new System.IO.StreamWriter(sfd.FileName))
+                    if (sfd.ShowDialog() == DialogResult.OK)
                     {
-                        sw.WriteLine("ServiceName,Status,StartType,Version,InstallPath,LastWriteTime");
-                        foreach (var item in list)
+                        using (var sw = new System.IO.StreamWriter(sfd.FileName))
                         {
-                            sw.WriteLine($"{item.ServiceName},{item.Status},{item.StartType},{item.Version},{item.InstallPath},{(item.LastWriteTime.HasValue ? item.LastWriteTime.Value.ToString("yyyy-MM-dd HH:mm:ss") : "")}");
+                            sw.WriteLine("ServiceName,Status,StartType,Version,InstallPath,LastWriteTime");
+                            foreach (var item in list)
+                            {
+                                string lastWriteTime = item.LastWriteTime.HasValue
+                                    ? item.LastWriteTime.Value.ToString("yyyy-MM-dd HH:mm:ss")
+                                    : "";
+
+                                sw.WriteLine($"{EscapeCsvField(item.ServiceName)},{EscapeCsvField(item.Status)},{EscapeCsvField(item.StartType.ToString())},{EscapeCsvField(item.Version)},{EscapeCsvField(item.InstallPath)},{EscapeCsvField(lastWriteTime)}");
+                            }
                         }
+                        MessageBox.Show("服務清單匯出完成");
                     }
-                    MessageBox.Show("服務清單匯出完成");
                 }
             }
             else
@@ -1148,26 +1180,71 @@ namespace Ite2InstallTool
                 MessageBox.Show("請先查詢服務並選擇要備份的服務");
                 return;
             }
-            var dialog = new FolderBrowserDialog();
-            dialog.Description = FolderBrowserDialogDescription;
-            if (dialog.ShowDialog() == DialogResult.OK)
-            {
-                string backupRoot = dialog.SelectedPath;
-                try
+            using (var dialog = new FolderBrowserDialog()) {
+                dialog.Description = FolderBrowserDialogDescription;
+                if (dialog.ShowDialog() == DialogResult.OK)
                 {
-                    ShowLoading();
-                    _serviceManager.BackupServiceFolders(selected, backupRoot);
-                    MessageBox.Show("備份完成");
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"備份失敗: {ex.Message}");
-                }
-                finally
-                {
-                    HideLoading();
+                    string backupRoot = dialog.SelectedPath;
+                    try
+                    {
+                        ShowLoading();
+                        _serviceManager.BackupServiceFolders(selected, backupRoot);
+                        MessageBox.Show("備份完成");
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show($"備份失敗: {ex.Message}");
+                    }
+                    finally
+                    {
+                        HideLoading();
+                    }
                 }
             }
+        }
+
+        /// <summary>
+        /// CSV 欄位轉義（處理逗號、引號、換行符號）
+        /// </summary>
+        private static string EscapeCsvField(string field)
+        {
+            if (string.IsNullOrEmpty(field))
+                return string.Empty;
+
+            // 如果包含逗號、引號、換行符號，需要用雙引號包起來
+            if (field.Contains(",") || field.Contains("\"") || field.Contains("\n") || field.Contains("\r"))
+            {
+                // 引號要變成兩個引號來轉義
+                return "\"" + field.Replace("\"", "\"\"") + "\"";
+            }
+            return field;
+        }
+
+        private void comboBoxStartType_SelectedIndexChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        /// <summary>
+        /// 表單關閉時清理資源
+        /// </summary>
+        private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            // 停止並釋放 Timer
+            servicePendingTimer?.Stop();
+            servicePendingTimer?.Dispose();
+
+            iisPendingTimer?.Stop();
+            iisPendingTimer?.Dispose();
+
+            // 釋放右鍵選單
+            serviceContextMenu?.Dispose();
+            iisContextMenu?.Dispose();
+        }
+
+        private void dataGridViewIIS_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+
         }
     }
 }

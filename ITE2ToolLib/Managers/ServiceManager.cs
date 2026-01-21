@@ -5,23 +5,61 @@ using System.IO;
 using System.Linq;
 using System.Management;
 using System.ServiceProcess;
-using System.Xml.Schema;
+using System.Configuration;
 using ITE2ToolLib.Models;
 
 namespace ITE2ToolLib.Managers
 {
+    /// <summary>
+    /// Windows 服務管理器，提供服務的查詢、啟動、停止、重啟及備份功能
+    /// </summary>
     public class ServiceManager
     {
+        private static readonly string[] ServicePrefixes = LoadServicePrefixes();
+
+        /// <summary>
+        /// 從 App.config 載入服務名稱前綴
+        /// </summary>
+        private static string[] LoadServicePrefixes()
+        {
+            try
+            {
+                string prefixesConfig = ConfigurationManager.AppSettings["ServicePrefixes"];
+                if (string.IsNullOrWhiteSpace(prefixesConfig))
+                {
+                    // 如果配置檔沒有設定，使用預設值
+                    return new[] { "ite2", "mailSender" };
+                }
+                return prefixesConfig.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"LoadServicePrefixes 失敗，使用預設值: {ex.Message}");
+                return new[] { "ite2", "mailSender" };
+            }
+        }
+
+        /// <summary>
+        /// 檢查服務名稱或顯示名稱是否符合任一前綴
+        /// </summary>
+        private static bool IsMatchingService(ServiceController svc)
+        {
+            return ServicePrefixes.Any(prefix =>
+                svc.ServiceName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+                svc.DisplayName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>
+        /// 載入所有 ITE2 相關服務（ServiceName 或 DisplayName 以 ite2 或 mailSender 開頭）
+        /// </summary>
+        /// <returns>服務資訊清單</returns>
         public List<ServiceInfo> LoadIte2Services()
         {
             try
             {
                 // 1. 取得所有服務並轉為 LINQ 查詢 (Cast 是因為舊版的 ServiceController 不直接支援 LINQ)
                 return ServiceController.GetServices()
-                    .Where(svc => 
-                        svc.ServiceName.StartsWith("ite2", StringComparison.OrdinalIgnoreCase) ||
-                        svc.DisplayName.StartsWith("ite2", StringComparison.OrdinalIgnoreCase) ||
-                        svc.ServiceName.StartsWith("mailSender", StringComparison.OrdinalIgnoreCase))
+                    .Where(IsMatchingService)
                     .Select(svc => 
                     {
                         // 2. 加工：在這裡執行原本迴圈內的邏輯
@@ -64,6 +102,12 @@ namespace ITE2ToolLib.Managers
             }
         }
 
+        /// <summary>
+        /// 啟動指定的 Windows 服務
+        /// </summary>
+        /// <param name="serviceName">服務名稱</param>
+        /// <param name="timeoutSeconds">等待啟動完成的逾時秒數，預設 30 秒</param>
+        /// <returns>啟動成功回傳 true，否則回傳 false</returns>
         public static bool StartService(string serviceName, int timeoutSeconds = 30)
         {
             try
@@ -90,6 +134,12 @@ namespace ITE2ToolLib.Managers
             }
         }
 
+        /// <summary>
+        /// 停止指定的 Windows 服務
+        /// </summary>
+        /// <param name="serviceName">服務名稱</param>
+        /// <param name="timeoutSeconds">等待停止完成的逾時秒數，預設 30 秒</param>
+        /// <returns>停止成功回傳 true，否則回傳 false</returns>
         public static bool StopService(string serviceName, int timeoutSeconds = 30)
         {
             try
@@ -116,6 +166,13 @@ namespace ITE2ToolLib.Managers
             }
         }
 
+        /// <summary>
+        /// 重新啟動指定的 Windows 服務（先停止再啟動，含重試機制）
+        /// </summary>
+        /// <param name="serviceName">服務名稱</param>
+        /// <param name="maxRetry">啟動失敗時的最大重試次數，預設 10 次</param>
+        /// <param name="retryIntervalMs">每次重試的間隔毫秒數，預設 1000 毫秒</param>
+        /// <returns>重啟成功回傳 true，否則回傳 false</returns>
         public static bool RestartService(string serviceName, int maxRetry = 10, int retryIntervalMs = 1000)
         {
             try
@@ -162,6 +219,11 @@ namespace ITE2ToolLib.Managers
             return false;
         }
 
+        /// <summary>
+        /// 設定服務的啟動類型（透過 WMI）
+        /// </summary>
+        /// <param name="serviceName">服務名稱</param>
+        /// <param name="startType">啟動類型：Auto（自動）、Manual（手動）、Disabled（停用）</param>
         public static void SetServiceStartType(string serviceName, ServiceStartType startType)
         {
             string wmiType = "Manual";
@@ -187,6 +249,11 @@ namespace ITE2ToolLib.Managers
             }
         }
 
+        /// <summary>
+        /// 備份服務的安裝資料夾到指定目錄
+        /// </summary>
+        /// <param name="services">要備份的服務清單</param>
+        /// <param name="backupRoot">備份目的地根目錄</param>
         public void BackupServiceFolders(List<ServiceInfo> services, string backupRoot)
         {
             foreach (var svc in services)
