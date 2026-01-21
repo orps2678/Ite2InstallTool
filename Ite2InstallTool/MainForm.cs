@@ -24,6 +24,7 @@ namespace Ite2InstallTool
         private readonly ServiceManager _serviceManager = new ServiceManager();
         private readonly IisManager _iisManager = new IisManager();
         private readonly FirewallManager _firewallManager = new FirewallManager();
+        private readonly DllManager _dllManager = new DllManager();
 
         private readonly ContextMenuStrip serviceContextMenu;
         private readonly Timer servicePendingTimer = new Timer();
@@ -229,60 +230,12 @@ namespace Ite2InstallTool
             ShowLoading();
             try
             {
-                var list = await System.Threading.Tasks.Task.Run(() => CollectDllInfoFromFolders(folderPaths));
+                var list = await System.Threading.Tasks.Task.Run(() => _dllManager.CollectDllInfoFromFolders(folderPaths));
                 dataGridView1.DataSource = new SortableBindingList<DllInfo>(list);
             }
             finally
             {
                 HideLoading();
-            }
-        }
-
-        private static List<DllInfo> CollectDllInfoFromFolders(List<string> folderPaths)
-        {
-            return folderPaths
-                .Where(Directory.Exists)
-                .SelectMany(GetDllFilesFromFolder)
-                .Select(TryGetDllInfo)
-                .Where(info => info != null)
-                .ToList();
-        }
-
-        private static IEnumerable<string> GetDllFilesFromFolder(string folderPath)
-        {
-            try
-            {
-                return Directory.GetFiles(folderPath, "*.dll", SearchOption.AllDirectories);
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // 忽略沒有存取權限的資料夾，繼續處理其他資料夾
-                return Enumerable.Empty<string>();
-            }
-        }
-
-        private static DllInfo TryGetDllInfo(string filePath)
-        {
-            try
-            {
-                var versionInfo = FileVersionInfo.GetVersionInfo(filePath);
-                return new DllInfo
-                {
-                    FileName = Path.GetFileName(filePath),
-                    Version = versionInfo.FileVersion,
-                    ReleaseDate = File.GetLastWriteTime(filePath),
-                    FilePath = filePath
-                };
-            }
-            catch (IOException)
-            {
-                // 忽略無法讀取的檔案（可能被鎖定或正在使用中）
-                return null;
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // 忽略沒有讀取權限的檔案
-                return null;
             }
         }
 
@@ -322,51 +275,18 @@ namespace Ite2InstallTool
                 if (sfd.ShowDialog() != DialogResult.OK) return;
                 try
                 {
-                    var configFiles = CollectConfigFiles(folders);
+                    var configFiles = _dllManager.CollectConfigFiles(folders);
                     if (configFiles.Count == 0)
                     {
                         MessageBox.Show("找不到任何 config、xml 或 json 檔案");
                         return;
                     }
-                    CreateConfigZip(sfd.FileName, configFiles);
+                    _dllManager.CreateConfigZip(sfd.FileName, configFiles);
                     MessageBox.Show("壓縮完成");
                 }
                 catch (Exception ex)
                 {
                     MessageBox.Show("壓縮失敗: " + ex.Message);
-                }
-            }
-        }
-
-        private static List<(string file, string baseFolder)> CollectConfigFiles(List<string> folders)
-        {
-            var configExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".config", ".xml", ".json" };
-
-            return folders
-                .Where(baseFolder => Directory.Exists(baseFolder)) // 1.只挑選存在的目錄
-                .SelectMany(baseFolder =>
-                    Directory.GetFiles(baseFolder, "*.*", SearchOption.AllDirectories)
-                        .Where(file => configExtensions.Contains(Path.GetExtension(file))) // 2. 篩選副檔名
-                        .Select(file => (file, baseFolder)) // 3. 回傳檔案與基底資料夾
-                ).ToList();
-        }
-
-        private static void CreateConfigZip(string zipPath, List<(string file, string baseFolder)> configFiles)
-        {
-            // 如果檔案已存在則刪除
-            if (File.Exists(zipPath))
-                File.Delete(zipPath);
-
-            using (var archive = ZipFile.Open(zipPath, ZipArchiveMode.Create))
-            {
-                foreach (var (file, baseFolder) in configFiles)
-                {
-                    // 計算相對路徑作為 zip 內的路徑
-                    string relativePath = file.Substring(baseFolder.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                    // 加上基底資料夾名稱作為前綴，避免不同來源的同名檔案衝突
-                    string baseFolderName = Path.GetFileName(baseFolder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-                    string entryName = Path.Combine(baseFolderName, relativePath);
-                    archive.CreateEntryFromFile(file, entryName);
                 }
             }
         }
@@ -956,16 +876,7 @@ namespace Ite2InstallTool
             }
             ShowLoading();
             var files = await System.Threading.Tasks.Task.Run(() =>
-                Directory.GetFiles(info.PhysicalPath, "*.dll", SearchOption.AllDirectories)
-                    .Concat(Directory.GetFiles(info.PhysicalPath, "*.exe", SearchOption.AllDirectories))
-                    .Select(f => new DllInfo
-                    {
-                        FileName = Path.GetFileName(f),
-                        Version = FileVersionInfo.GetVersionInfo(f).FileVersion,
-                        ReleaseDate = File.GetLastWriteTime(f),
-                        FilePath = f
-                    }).ToList()
-            );
+                _dllManager.CollectDllAndExeInfoFromFolder(info.PhysicalPath));
             HideLoading();
             if (files.Count == 0)
             {

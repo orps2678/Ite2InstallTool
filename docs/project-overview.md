@@ -21,7 +21,8 @@ Ite2InstallTool.sln
 │   ├── Managers/                   ← 業務邏輯層
 │   │   ├── ServiceManager.cs       # 服務管理邏輯
 │   │   ├── IisManager.cs           # IIS 管理邏輯
-│   │   └── FirewallManager.cs      # 防火牆管理邏輯
+│   │   ├── FirewallManager.cs      # 防火牆管理邏輯
+│   │   └── DllManager.cs           # DLL 查詢與設定檔打包邏輯
 │   │
 │   └── SortableBindingList.cs      ← 支援排序的資料綁定清單
 │
@@ -64,7 +65,7 @@ Ite2InstallTool.sln
 | 服務管理 | ServiceManager | ServiceInfo | 管理 ITE2 相關 Windows 服務 |
 | IIS 管理 | IisManager | IisInfo | 管理 IIS 網站與應用程式集區 |
 | 防火牆管理 | FirewallManager | FirewallRuleInfo | 備份、比較、套用防火牆規則 |
-| DLL 查詢 | - | DllInfo | 查詢資料夾內 DLL 版本資訊 |
+| DLL 查詢 | DllManager | DllInfo | 查詢資料夾內 DLL 版本資訊、打包設定檔 |
 
 ## 技術細節
 
