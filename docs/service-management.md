@@ -78,6 +78,24 @@
 | 備份 | 備份選取服務的資料夾 |
 | 開啟資料夾 | 在檔案總管中開啟服務的安裝資料夾 |
 
+## 服務篩選設定
+
+本工具預設只會顯示服務名稱或顯示名稱以特定前綴開頭的服務。預設前綴為 `ite2` 和 `mailSender`。
+
+### 自訂服務前綴
+
+如需變更篩選的服務前綴，可編輯 `Ite2InstallTool.exe.config` 檔案：
+
+```xml
+<appSettings>
+  <add key="ServicePrefixes" value="ite2;mailSender;MyCustomPrefix" />
+</appSettings>
+```
+
+- 多個前綴使用分號 `;` 分隔
+- 前綴比對不區分大小寫
+- 修改後需重新啟動程式才會生效
+
 ## 注意事項
 
 - 啟動/停止服務需要**系統管理員權限**
